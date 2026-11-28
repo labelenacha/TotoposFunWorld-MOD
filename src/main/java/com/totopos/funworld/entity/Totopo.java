@@ -31,7 +31,9 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -60,7 +62,9 @@ import net.minecraft.world.phys.Vec3;
  * cansarse jadea y se queda quieto hasta recuperarse del todo.
  * Con un jetpack de Create Jetpack con aire en el pecho, prefiere volar: cambia a navegación de
  * vuelo y gasta aire del tanque mientras está en el aire (volar no cansa).
- * (Domesticación y montura llegarán en pasos siguientes.)
+ * Se puede montar (clic derecho con la mano vacía): en el suelo camina (y se cansa); con jetpack,
+ * salto = despegar/subir, la tecla de bajar = bajar y sin tocar nada se queda flotando.
+ * (La domesticación llegará en un paso siguiente; por ahora cualquier totopo se deja montar.)
  * El totopo verde explosivo es otra entidad: {@link GreenTotopo}.
  */
 public class Totopo extends Animal {
@@ -85,6 +89,13 @@ public class Totopo extends Animal {
     private boolean wasOnGround = true;
     /** Ticks que faltan para poder volver a sonar el despegue. */
     private int takeoffSoundCooldown;
+    /** Montado: el jinete lo tiene volando (solo en el cliente que lo controla). */
+    private boolean riddenFlying;
+    /** Montado: tecla vertical de este tick (+1 subir, -1 bajar, 0 nada). Solo en el cliente que lo controla. */
+    private int riddenVertical;
+    /** Posición horizontal del tick anterior, para saber si camina (también montado: ver isWalking). */
+    private double lastX = Double.NaN;
+    private double lastZ = Double.NaN;
     /** Ticks que faltan para la siguiente pisada mientras camina (0 = suena en cuanto camine). */
     private int stepSoundCooldown;
 
@@ -158,6 +169,8 @@ public class Totopo extends Animal {
         } else if (this.isAlive()) {
             this.tickJetpack();
             boolean walking = this.isWalking();
+            this.lastX = this.getX();
+            this.lastZ = this.getZ();
             this.tickFatigue(walking);
             if (this.tickStepSound(walking)) {
                 this.playSound(ModSounds.TOTOPO_STEP.get(), 0.5F, 0.9F + this.random.nextFloat() * 0.2F);
@@ -165,10 +178,16 @@ public class Totopo extends Animal {
         }
     }
 
-    /** Camina si va por el suelo moviéndose (no cuenta nadar, caer ni ir montado en algo). */
+    /**
+     * Camina si va por el suelo moviéndose (no cuenta nadar, caer ni ir montado en algo).
+     * Se mide con la posición y no con la velocidad porque, montado, el servidor solo recibe la
+     * posición que manda el cliente del jinete (su velocidad ahí es 0).
+     */
     private boolean isWalking() {
+        double dx = this.getX() - this.lastX;
+        double dz = this.getZ() - this.lastZ;
         return this.onGround() && !this.isInWater() && !this.isPassenger()
-                && this.getDeltaMovement().horizontalDistanceSqr() > 1.0E-4;
+                && dx * dx + dz * dz > 1.0E-4 && dx * dx + dz * dz < 4.0;   // < 4: no contar teletransportes
     }
 
     /**
@@ -258,6 +277,13 @@ public class Totopo extends Animal {
      */
     public void tickJetpack() {
         boolean canFly = this.canUseJetpack() && !this.isPassenger();
+        if (this.isVehicle()) {
+            // Montado manda el jinete: que la IA no lo lleve a ningún lado ni le quite la gravedad.
+            this.navigation.stop();
+            if (this.isNoGravity()) {
+                this.setNoGravity(false);
+            }
+        }
         if (canFly != this.isJetpackActive()) {
             this.setJetpackActive(canFly);
         }
@@ -464,7 +490,131 @@ public class Totopo extends Animal {
             }
         }
 
+        // Mano vacía (sin agacharse): montarlo.
+        if (held.isEmpty() && !player.isSecondaryUseActive() && !this.isVehicle() && !this.isBaby()) {
+            if (!this.level().isClientSide) {
+                player.setYRot(this.getYRot());
+                player.setXRot(this.getXRot());
+                player.startRiding(this);
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide);
+        }
+
         return super.mobInteract(player, hand);
+    }
+
+    // ---------------------------------------------------------------- montura
+
+    /** El jugador montado lo controla (Mob por defecto solo deja controlar a otros mobs). */
+    @Override
+    @Nullable
+    public LivingEntity getControllingPassenger() {
+        return this.getFirstPassenger() instanceof Player player ? player : super.getControllingPassenger();
+    }
+
+    /** Montado: mira hacia donde mira el jinete y lee sus teclas de subir/bajar. */
+    @Override
+    protected void tickRidden(Player player, Vec3 travelVector) {
+        super.tickRidden(player, travelVector);
+        this.setYRot(player.getYRot());
+        this.yRotO = this.getYRot();
+        this.setXRot(player.getXRot() * 0.5F);
+        this.setRot(this.getYRot(), this.getXRot());
+        this.yBodyRot = this.getYRot();
+        this.yHeadRot = this.getYRot();
+
+        if (this.level().isClientSide) {
+            int vertical = RiderControls.current().vertical();
+            boolean jumpFromGround = this.tickRiddenFlight(this.isJetpackActive(), this.onGround(), vertical);
+            if (jumpFromGround) {
+                this.jumpFromGround();
+            }
+        }
+    }
+
+    /**
+     * Estado de vuelo montado. Con jetpack con aire, subir despega y deja al totopo volando hasta que
+     * vuelve a tocar el suelo sin subir; sin jetpack (o sin aire), subir en el suelo es un salto normal.
+     * Devuelve true cuando toca saltar.
+     */
+    public boolean tickRiddenFlight(boolean jetpackActive, boolean onGround, int vertical) {
+        this.riddenVertical = vertical;
+        if (!jetpackActive) {
+            this.riddenFlying = false;
+            return vertical > 0 && onGround && !this.isTired();
+        }
+        if (vertical > 0) {
+            this.riddenFlying = true;
+        } else if (onGround) {
+            this.riddenFlying = false;
+        }
+        return false;
+    }
+
+    public boolean isRiddenFlying() {
+        return this.riddenFlying;
+    }
+
+    /** WASD del jinete: hacia atrás y de lado va más lento. Cansado en el suelo no se mueve. */
+    @Override
+    protected Vec3 getRiddenInput(Player player, Vec3 travelVector) {
+        if (this.isTired() && !this.riddenFlying) {
+            return Vec3.ZERO;
+        }
+        float strafe = player.xxa * 0.5F;
+        float forward = player.zza;
+        if (forward < 0.0F) {
+            forward *= 0.25F;
+        }
+        return new Vec3(strafe, 0.0, forward);
+    }
+
+    @Override
+    protected float getRiddenSpeed(Player player) {
+        return (float) (this.getAttributeValue(Attributes.MOVEMENT_SPEED) * Config.RIDDEN_WALK_SPEED.get());
+    }
+
+    /**
+     * Volando montado: aceleración horizontal según WASD, velocidad vertical según las teclas
+     * (sin tocar nada se queda flotando) y sin gravedad. En el suelo, el movimiento normal.
+     */
+    @Override
+    public void travel(Vec3 travelVector) {
+        if (this.riddenFlying && this.isAlive() && this.isVehicle() && this.isControlledByLocalInstance()) {
+            this.moveRelative(Config.RIDDEN_FLY_ACCELERATION.get().floatValue(), travelVector);
+            Vec3 motion = this.getDeltaMovement();
+            double targetY = this.riddenVertical * Config.RIDDEN_FLY_VERTICAL_SPEED.get();
+            double y = motion.y + (targetY - motion.y) * 0.3;
+            this.setDeltaMovement(motion.x, y, motion.z);
+            this.move(MoverType.SELF, this.getDeltaMovement());
+            this.setDeltaMovement(this.getDeltaMovement().multiply(0.91, 1.0, 0.91));
+            this.resetFallDistance();
+            this.calculateEntityAnimation(false);
+            return;
+        }
+        super.travel(travelVector);
+    }
+
+    /**
+     * En el servidor, montado con el jetpack activo, la gravedad cuenta como 0: el servidor no simula
+     * al totopo montado (lo hace el cliente del jinete), pero vanilla echa a quien deja un vehículo
+     * "flotando" en un servidor sin allow-flight, y con gravedad 0 no lo considera ilegal.
+     * En el cliente la gravedad es la normal (la usa el movimiento por el suelo).
+     */
+    @Override
+    protected double getDefaultGravity() {
+        if (!this.level().isClientSide && this.isVehicle() && this.isJetpackActive()) {
+            return 0.0;
+        }
+        return super.getDefaultGravity();
+    }
+
+    /** Al bajarse, el jinete deja de controlar el vuelo. */
+    @Override
+    protected void removePassenger(net.minecraft.world.entity.Entity passenger) {
+        super.removePassenger(passenger);
+        this.riddenFlying = false;
+        this.riddenVertical = 0;
     }
 
     private void giveOrDrop(Player player, ItemStack stack) {

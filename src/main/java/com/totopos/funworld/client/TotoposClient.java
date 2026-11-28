@@ -13,12 +13,14 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** Punto de entrada solo de cliente: modelos y renderers. */
+/** Punto de entrada solo de cliente: modelos, renderers y teclas. */
 @Mod(value = TotoposMod.MODID, dist = Dist.CLIENT)
 public class TotoposClient {
     public TotoposClient(IEventBus modEventBus) {
         modEventBus.addListener(TotoposClient::registerLayers);
         modEventBus.addListener(TotoposClient::registerRenderers);
+        modEventBus.addListener(TotopoKeyMappings::register);
+        TotopoKeyMappings.installRiderControls();
     }
 
     private static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {

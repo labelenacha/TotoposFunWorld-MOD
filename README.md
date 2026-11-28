@@ -34,9 +34,10 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 - Un totopo domesticado **sigue a su dueño**, puede **sentarse** y **no desaparece** con el tiempo.
 
 ### Montar y volar
-- Haz **clic derecho con la mano vacía** sobre tu totopo para montarlo.
-- Vuela con **WASD** para la dirección, **salto** para subir y una **tecla configurable** para bajar.
-- Mientras vuelas con él no recibes **daño por caída**.
+- ✅ Haz **clic derecho con la mano vacía** sobre un totopo para montarlo (agachado para bajarte). Por ahora se deja montar cualquier totopo; cuando exista la domesticación será solo el tuyo.
+- ✅ En el suelo camina con **WASD** y se **cansa** igual que solo: agotado no avanza hasta recuperarse.
+- ✅ Si lleva **jetpack con aire**, la **barra espaciadora** despega y sube, la tecla **X** baja (se cambia en *Opciones → Controles → Totopos*) y sin tocar nada se queda **flotando**. Al tocar el suelo vuelve a caminar. Sin jetpack, la barra espaciadora es un salto normal.
+- ✅ Con el jetpack puesto no hay **daño por caída**. Funciona también en servidores sin `allow-flight`.
 
 ### Energía astral *(ideas a futuro)*
 - Curar o dar efectos positivos a los jugadores cercanos, partículas astrales e interacciones especiales.

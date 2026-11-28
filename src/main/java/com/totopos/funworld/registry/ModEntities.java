@@ -9,6 +9,7 @@ import com.totopos.funworld.entity.Totopo;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModEntities {
@@ -20,6 +21,8 @@ public final class ModEntities {
             () -> EntityType.Builder.of(Totopo::new, MobCategory.CREATURE)
                     .sized(1.25F, 1.7F)
                     .eyeHeight(1.4F)
+                    // Asiento del jinete: sobre el lomo, delante del jetpack (+z = hacia la cabeza).
+                    .passengerAttachments(new Vec3(0.0, 1.2, 0.3))
                     .clientTrackingRange(10)
                     .build("totopo"));
 

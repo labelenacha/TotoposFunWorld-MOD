@@ -55,6 +55,24 @@ public class Config {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Montar al totopo (clic derecho con la mano vacía). En el suelo camina y se cansa;",
+                "con jetpack con aire, salto = subir volando y la tecla de bajar (X por defecto) = bajar.").push("riding");
+    }
+
+    public static final ModConfigSpec.DoubleValue RIDDEN_WALK_SPEED = BUILDER
+            .comment("Multiplicador de la velocidad al caminar montado (sobre su velocidad normal).")
+            .defineInRange("walkSpeedMultiplier", 1.0, 0.1, 10.0);
+
+    public static final ModConfigSpec.DoubleValue RIDDEN_FLY_ACCELERATION = BUILDER
+            .comment("Aceleración horizontal volando montado (bloques/tick²). Velocidad máxima ≈ valor / 0.09.")
+            .defineInRange("flyAcceleration", 0.05, 0.001, 1.0);
+
+    public static final ModConfigSpec.DoubleValue RIDDEN_FLY_VERTICAL_SPEED = BUILDER
+            .comment("Velocidad al subir o bajar volando montado (bloques/tick).")
+            .defineInRange("flyVerticalSpeed", 0.4, 0.05, 2.0);
+
+    static {
+        BUILDER.pop();
     }
 
     static final ModConfigSpec SPEC = BUILDER.build();

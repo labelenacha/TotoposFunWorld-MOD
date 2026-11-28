@@ -11,5 +11,7 @@
   "item.totopos.hat.tooltip": "Right-click a totopo to put it on. Sneak + right-click with an empty hand to take it off.",
   "subtitles.totopos.entity.totopo.step": "Totopo steps",
   "subtitles.totopos.entity.totopo.exhaust": "Totopo pants, exhausted",
-  "subtitles.totopos.entity.totopo.jetpack_takeoff": "Totopo jetpack takes off"
+  "subtitles.totopos.entity.totopo.jetpack_takeoff": "Totopo jetpack takes off",
+  "key.categories.totopos": "Totopos",
+  "key.totopos.descend": "Fly down (riding a totopo)"
 }

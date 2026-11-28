@@ -273,6 +273,52 @@ public class TotopoGameTests {
         helper.succeed();
     }
 
+    // ---------------------------------------------------------------- montar
+
+    @GameTest(template = "platform")
+    public static void emptyHandMountsTheTotopo(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+
+        totopo.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.getVehicle() == totopo, "Clic derecho con la mano vacía debería montar al totopo");
+        helper.assertTrue(totopo.getControllingPassenger() == player, "El jinete debería controlar al totopo");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void sneakingWithEmptyHandDoesNotMount(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setShiftKeyDown(true);
+
+        totopo.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(!player.isPassenger(), "Agachado (quitar sombrero/jetpack) no debería montarlo");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void riddenJumpTakesOffOnlyWithJetpack(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        // Sin jetpack: salto normal en el suelo, sin volar.
+        helper.assertTrue(totopo.tickRiddenFlight(false, true, 1), "Sin jetpack, el salto debería ser un salto normal");
+        helper.assertTrue(!totopo.isRiddenFlying(), "Sin jetpack no debería volar");
+        // Con jetpack: el salto despega y sigue volando aunque suelte la tecla (flota).
+        helper.assertTrue(!totopo.tickRiddenFlight(true, true, 1), "Con jetpack no salta: despega");
+        helper.assertTrue(totopo.isRiddenFlying(), "Con jetpack, el salto debería despegar");
+        totopo.tickRiddenFlight(true, false, 0);
+        helper.assertTrue(totopo.isRiddenFlying(), "En el aire sin tocar nada debería seguir volando (flotando)");
+        totopo.tickRiddenFlight(true, false, -1);
+        helper.assertTrue(totopo.isRiddenFlying(), "Bajando sigue volando");
+        totopo.tickRiddenFlight(true, true, 0);
+        helper.assertTrue(!totopo.isRiddenFlying(), "Al tocar el suelo deja de volar");
+        // Si se acaba el aire en pleno vuelo, cae.
+        totopo.tickRiddenFlight(true, true, 1);
+        totopo.tickRiddenFlight(false, false, 1);
+        helper.assertTrue(!totopo.isRiddenFlying(), "Sin aire deja de volar");
+        helper.succeed();
+    }
+
     @GameTest(template = "platform")
     public static void jetpackIsSaved(GameTestHelper helper) {
         Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
