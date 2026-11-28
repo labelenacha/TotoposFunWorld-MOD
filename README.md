@@ -8,23 +8,27 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 
 ![Los seis totopos](src/main/resources/totopos/pixelart/totopos_spritesheet.png)
 
-> ⚠️ **En desarrollo.** Por ahora el mod es solo el esqueleto: todavía no tiene entidades, items ni registros. Más abajo están el diseño y la hoja de ruta.
+> ⚠️ **En desarrollo.** Ya puedes encontrar totopos en el mundo, ponerles sombreros y huir del totopo verde. Más abajo están el diseño y los hitos.
 
 ---
 
-## Características (planeadas)
+## Características
 
 ### El totopo
-- Mob **pasivo y amistoso**: nunca ataca al jugador.
-- **6 variantes**: `clasico`, `palomitas`, `vaquero`, `capitan`, `verde` y `mexicano`. Algunas llevan sombrero.
-- Su rasgo característico: la **boca chueca**.
+- ✅ Mob **pasivo y amistoso**: nunca ataca al jugador. Camina, mira a los jugadores y huye si le pegan.
+- ✅ **Sombreros como ropa**: vaquero, charro (mexicano), capitán y cubeta de palomitas. Clic derecho con un sombrero sobre un totopo para ponérselo; agachado + clic derecho con la mano vacía para quitárselo. Algunos totopos salvajes ya traen uno puesto.
+- ✅ Su rasgo característico: la **boca chueca**.
+
+### El totopo verde 💥
+- ✅ Una entidad aparte con el cuerpo del totopo y colores tie-dye, pero con **comportamiento de creeper**: te persigue, se hincha cuando estás cerca y **explota**.
+- ✅ Aparece en la oscuridad (de noche o en cuevas) en los mismos biomas con pasto; nunca en pacífico.
 
 ### Caminar vs. jetpack
 - Cada totopo tiene un **indicador de fatiga** interno que el jugador no ve. Caminar lo llena. Cuando llega al máximo, el totopo se queda quieto hasta recuperarse del todo.
 - Volar con el **jetpack** no lo cansa (o casi nada), así que lo prefiere para los trayectos largos. Al volar suelta partículas y suena el jetpack.
 
 ### Salvajes y domesticados
-- Los totopos **salvajes** aparecen solos en el mundo (los biomas aún están por decidir).
+- ✅ Los totopos **salvajes** aparecen solos en el mundo, en grupos de 2 a 4, sobre el pasto de llanuras, praderas, sabanas y bosques de flores.
 - Se **domestican y se nombran** con una **etiqueta de nombre (Name Tag)**.
 - Un totopo domesticado **sigue a su dueño**, puede **sentarse** y **no desaparece** con el tiempo.
 
@@ -71,8 +75,9 @@ Si el IDE (IntelliJ IDEA o Eclipse) pierde dependencias, ejecuta `./gradlew --re
 - Las referencias y el pixel art están en `src/main/resources/totopos/` (todavía no son assets del juego):
   - fotos e imágenes de referencia (`*.jpg`, `*.webp`);
   - `pixelart/`: 6 variantes × 3 vistas (`frente`, `lado`, `atras`), cada una como `.ase` (la fuente con capas, editada en **LibreSprite**) y como `.png` exportado, más `totopos_spritesheet`.
-- Estos PNG son conceptos. La textura real de la entidad tiene que ser un **UV map** que encaje con el modelo 3D. Va en `assets/totopos/textures/entity/totopo/<variante>.png`.
-- Los modelos de entidad se hacen en Java (`EntityModel` / `LayerDefinition`). Se pueden diseñar en **Blockbench** y exportar como "Modded Entity".
+- Estos PNG son conceptos. Las texturas reales son **UV maps** del modelo 3D y están en `assets/totopos/textures/entity/totopo/` (`clasico.png`, `verde.png` y `hat/<sombrero>.png`).
+- Los modelos 3D están en `src/main/resources/totopos/modelos/*.bbmodel` (Blockbench, formato "Modded Entity"): `totopo` y un modelo por sombrero.
+- El código Java de los modelos (`client/model/TotopoMeshes.java`) se **genera** a partir de esos archivos: después de editar un modelo en Blockbench, ejecuta `python3 tools/bbmodel_to_java.py`.
 - Las traducciones van en `assets/totopos/lang/`: `es_mx.json` y `en_us.json`, siempre al día las dos.
 
 ## Convenciones
@@ -88,13 +93,18 @@ Si el IDE (IntelliJ IDEA o Eclipse) pierde dependencias, ejecuta `./gradlew --re
 
 Marca cada hito con `[x]` cuando esté conseguido.
 
-- [ ] **Hito 1 — Modelo 3D en Blockbench**
-  - Modelar el totopo en Blockbench a partir del pixel art (`frente`, `lado`, `atras`).
-  - Hacer la textura como UV map del modelo.
-  - Exportar como "Modded Entity" (NeoForge/Mojmap).
-- [ ] **Hito 2 — El totopo en el mundo, partiendo de un mob existente**
-  - Tomar como base un mob vanilla, por ejemplo la vaca, y clonar sus datos (entidad, atributos, IA, renderer, huevo de spawn).
-  - Con esa base, registrar la entidad `Totopo` con el modelo del hito 1 para que se pueda encontrar en el mundo.
+- [x] **Hito 1 — Modelo 3D en Blockbench**
+  - [x] Modelar el totopo en Blockbench a partir del pixel art (`frente`, `lado`, `atras`): joroba escalonada, gola redondeada, cara alargada y boca chueca.
+  - [x] Hacer la textura como UV map del modelo (`clasico` y `verde`).
+  - [x] Modelar los 4 sombreros (vaquero, mexicano, capitán, palomitas) como modelos aparte, con su textura.
+  - [x] Pasar los modelos a Java para NeoForge/Mojmap (`tools/bbmodel_to_java.py`).
+- [x] **Hito 2 — El totopo en el mundo, partiendo de un mob existente**
+  - [x] Entidad `Totopo` basada en los animales vanilla (`Animal`, como la vaca): atributos, IA, renderer con animación y huevo de spawn.
+  - [x] Aparece de forma natural en biomas con pasto (llanuras, praderas, sabanas, bosque de flores).
+  - [x] Pestaña "Totopos" en el inventario creativo con el huevo generador y los sombreros.
+  - [x] Sombreros que se ponen y se quitan como ropa (ranura de cabeza, como el casco de Steve).
+  - [x] Totopo verde como entidad aparte con comportamiento de creeper (explota si te acercas), con su propio huevo.
+  - [x] Pruebas automáticas (`./gradlew runGameTestServer`).
 - [ ] **Hito 3 — Fatiga interna (sin jetpack)**
   - El totopo se mueve **caminando**; el jetpack todavía no se usa.
   - Cada totopo tiene su **propio indicador de fatiga**, interno. El jugador no lo ve: no hay barra ni HUD.
@@ -112,10 +122,11 @@ Marca cada hito con `[x]` cuando esté conseguido.
 ### Más adelante
 
 - [x] Renombrar el MDK → `totopos`
-- [ ] Variantes (6) y sombreros
+- [x] Sombreros (vaquero, mexicano, capitán, palomitas)
+- [x] Totopo verde explosivo
+- [x] Spawn natural de totopos salvajes
 - [ ] Domesticación y nombre con Name Tag; seguir al dueño, sentarse
 - [ ] Montar y controlar el vuelo
-- [ ] Spawn natural de totopos salvajes
 - [ ] Energía astral (efectos y partículas)
 
 ---
