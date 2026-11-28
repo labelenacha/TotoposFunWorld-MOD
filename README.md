@@ -20,7 +20,7 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 - Su rasgo característico: la **boca chueca**.
 
 ### Caminar vs. jetpack
-- Caminar gasta **estamina**. Cuando el totopo se cansa, camina más lento o se para a descansar.
+- Cada totopo tiene un **indicador de fatiga** interno que el jugador no ve. Caminar lo llena. Cuando llega al máximo, el totopo se queda quieto hasta recuperarse del todo.
 - Volar con el **jetpack** no lo cansa (o casi nada), así que lo prefiere para los trayectos largos. Al volar suelta partículas y suena el jetpack.
 
 ### Salvajes y domesticados
@@ -84,16 +84,39 @@ Si el IDE (IntelliJ IDEA o Eclipse) pierde dependencias, ejecuta `./gradlew --re
 - Mejor usar data generators que escribir JSON a mano.
 - El código y los registros se nombran en inglés (`totopo`, `jetpack`, `stamina`). Los comentarios y la documentación pueden ir en español.
 
-## Hoja de ruta
+## Hitos de desarrollo
 
-- [x] 1. Renombrar el MDK → `totopos`
-- [ ] 2. Entidad `Totopo` básica que camina, con modelo, textura y huevo de spawn
-- [ ] 3. Variantes (6) y sombreros
-- [ ] 4. Vuelo con jetpack + sistema de cansancio
-- [ ] 5. Domesticación y nombre con Name Tag; seguir al dueño, sentarse
-- [ ] 6. Montar y controlar el vuelo
-- [ ] 7. Spawn natural de totopos salvajes
-- [ ] 8. Energía astral (efectos y partículas)
+Marca cada hito con `[x]` cuando esté conseguido.
+
+- [ ] **Hito 1 — Modelo 3D en Blockbench**
+  - Modelar el totopo en Blockbench a partir del pixel art (`frente`, `lado`, `atras`).
+  - Hacer la textura como UV map del modelo.
+  - Exportar como "Modded Entity" (NeoForge/Mojmap).
+- [ ] **Hito 2 — El totopo en el mundo, partiendo de un mob existente**
+  - Tomar como base un mob vanilla, por ejemplo la vaca, y clonar sus datos (entidad, atributos, IA, renderer, huevo de spawn).
+  - Con esa base, registrar la entidad `Totopo` con el modelo del hito 1 para que se pueda encontrar en el mundo.
+- [ ] **Hito 3 — Fatiga interna (sin jetpack)**
+  - El totopo se mueve **caminando**; el jetpack todavía no se usa.
+  - Cada totopo tiene su **propio indicador de fatiga**, interno. El jugador no lo ve: no hay barra ni HUD.
+  - La fatiga sube mientras camina. Al llegar al **máximo**, el totopo se cansa y **se queda quieto**.
+  - Descansando, la fatiga baja. Solo cuando se ha **recuperado del todo** vuelve a moverse.
+- [ ] **Hito 4 — Sonidos de fatiga y movimiento**
+  - Integrar los audios de `src/main/resources/totopos/sounds/`:
+    - `totopo_foot_movement.mp3`: pasos al caminar.
+    - `totopo_exhaust.mp3`: cuando se cansa.
+  - Minecraft solo reproduce `.ogg`, así que hay que convertirlos, registrarlos como `SoundEvent` (`sounds.json`) y ponerlos en `assets/totopos/sounds/`.
+- [ ] **Hito 5 — Jetpack**
+  - Decidir entre usar **Create** como base (tiene un add-on de jetpack) o hacer un **jetpack propio**.
+  - Integrar el vuelo con jetpack (`totopo_jetpak_start.mp3` para el arranque).
+
+### Más adelante
+
+- [x] Renombrar el MDK → `totopos`
+- [ ] Variantes (6) y sombreros
+- [ ] Domesticación y nombre con Name Tag; seguir al dueño, sentarse
+- [ ] Montar y controlar el vuelo
+- [ ] Spawn natural de totopos salvajes
+- [ ] Energía astral (efectos y partículas)
 
 ---
 
