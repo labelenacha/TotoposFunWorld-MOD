@@ -1,0 +1,97 @@
+# CLAUDE.md — Totopos Fun World (mod de Minecraft)
+
+## Qué es este proyecto
+
+Mod de Minecraft que añade a los **totopos**: triceratops tiernos, con la **boca chueca**, que a veces usan **sombrero**. Están conectados con el **plano astral**, tienen **energía astral** (siempre positiva) y son **cirujanos astrales**. Para moverse prefieren su **jetpack**: pueden caminar, pero caminar los cansa.
+
+El objetivo del mod es que el jugador pueda encontrarlos, domesticarlos, nombrarlos, montarlos y volar con ellos.
+
+## Stack técnico
+
+- **Minecraft 1.21** + **NeoForge 21.0.167** (plugin `net.neoforged.moddev` 2.0.148, ModDevGradle).
+- **Java 21**, Gradle wrapper incluido.
+- Mappings: **Parchment** 2024.11.10 (nombres de parámetros legibles).
+- Generado desde el MDK oficial de NeoForge; aún conserva los nombres de ejemplo (ver "Estado actual").
+
+### Comandos
+
+```bash
+./gradlew build            # compila y genera el .jar en build/libs/
+./gradlew runClient        # lanza el cliente de desarrollo
+./gradlew runServer        # lanza un servidor dedicado
+./gradlew runData          # data generators (modelos, lang, loot tables, tags...)
+./gradlew runGameTestServer
+./gradlew --refresh-dependencies   # si el IDE pierde dependencias
+```
+
+## Estado actual
+
+- `mod_id=totopos` · `mod_name=Totopos Fun World` · paquete base `com.totopos.funworld`.
+- Clase principal: `TotoposMod` (constante `MODID`); configuración en `Config` (aún sin valores).
+- Si se cambia el `mod_id`, hay que cambiarlo a la vez en `gradle.properties`, `TotoposMod.MODID` y la carpeta `src/main/resources/assets/<mod_id>/`.
+- Todavía no hay entidades, items ni registros: solo el esqueleto.
+- Arte de referencia y pixel art en `src/main/resources/totopos/` (no forma parte de los assets del juego todavía):
+  - Fotos/imágenes de referencia (`*.jpg`, `*.webp`).
+  - `pixelart/`: 6 variantes × 3 vistas (`frente`, `lado`, `atras`) en `.ase` (fuente con capas, LibreSprite) y `.png` exportado, más `totopos_spritesheet`.
+  - Variantes: **clasico, palomitas, vaquero, capitan, verde, mexicano**.
+  - Estos PNG son conceptos/sprites; la textura real de la entidad debe ser un UV map que corresponda al modelo 3D (ver "Arte").
+
+## Diseño del juego
+
+### Entidad `Totopo`
+
+- Mob pasivo y amistoso; nunca hostil hacia el jugador.
+- **Variantes** (las 6 de arriba) guardadas como dato sincronizado (`EntityDataAccessor`) y persistidas en NBT. Algunas llevan sombrero (vaquero, capitán, mexicano…).
+- **Boca chueca** como rasgo visual fijo del modelo.
+
+### Movimiento: caminar vs. jetpack
+
+- Puede **caminar** y **volar con jetpack**.
+- **Cansancio:** caminar consume una barra de energía/estamina; al estar cansado camina más lento o se detiene a descansar. Por eso la IA **prefiere volar**.
+- Volar con jetpack no cansa (o cansa mucho menos). Partículas/sonido de jetpack mientras vuela.
+- IA sugerida: navegación tipo vuelo (`FlyingPathNavigation`/`FlyingMoveControl`) para desplazamientos largos, caminar solo para trayectos cortos.
+
+### Salvajes y domesticados
+
+- **Salvajes:** aparecen de forma natural en el mundo (spawn configurado con biome modifiers de NeoForge; biomas por decidir).
+- **Domesticación:** usando la **etiqueta de nombre (Name Tag)** sobre un totopo salvaje (según el diseño original). Al domesticarlo queda ligado al jugador (owner UUID, como `TamableAnimal`).
+- **Nombre:** se le puede asignar un nombre con la Name Tag, que se muestra sobre la entidad.
+- Un totopo domesticado sigue a su dueño, puede sentarse/quedarse quieto y no desaparece (despawn) .
+
+### Montar y volar
+
+- El jugador puede **montar** a un totopo domesticado (clic derecho con la mano vacía).
+- Con el jugador encima, el totopo **vuela con su jetpack**: el jugador controla dirección con WASD y subir/bajar (p. ej. salto = subir, tecla configurable = bajar). Se necesita sincronizar el input del pasajero con el servidor.
+- Montado, el cansancio de caminar aplica igual: en suelo se cansa, volando no.
+- Sin daño por caída mientras se vuela con el totopo.
+
+### Energía astral (por desarrollar)
+
+- Temática central: energía astral positiva y cirugía astral. Ideas a futuro: curar/dar efectos positivos al jugador cercano, partículas astrales, interacciones especiales. No implementar mecánicas no pedidas sin confirmarlo.
+
+## Arte y assets
+
+- Modelos de entidad en Java (`EntityModel` / `LayerDefinition`), diseñables con **Blockbench** (exportar como "Modded Entity" para NeoForge/Mojmap).
+- Texturas en `assets/<mod_id>/textures/entity/totopo/<variante>.png`.
+- El pixel art se edita en **LibreSprite**; los `.ase` son la fuente de verdad, los `.png` son exportaciones.
+- Textos traducibles en `assets/<mod_id>/lang/` — mantener `es_mx.json` (o `es_es.json`) y `en_us.json` en paralelo.
+
+## Convenciones de código
+
+- Registrar todo con `DeferredRegister` (entidades, items, sonidos, huevos de spawn, atributos).
+- Separar lógica común y de cliente: renderers, modelos y keybinds solo en clases/eventos de cliente (`Dist.CLIENT`).
+- Estado de la entidad persistente en `addAdditionalSaveData` / `readAdditionalSaveData`; estado visible en cliente vía `SynchedEntityData`.
+- Valores ajustables (velocidad de vuelo, duración de la estamina, tasa de spawn) en `Config` (ModConfigSpec).
+- Preferir data generators (`runData`) a JSON escritos a mano cuando sea razonable.
+- Nombres de código y registros en inglés (`totopo`, `jetpack`, `stamina`); comentarios y docs pueden ir en español.
+
+## Hoja de ruta sugerida
+
+1. Renombrar MDK → `totopos`.
+2. Entidad `Totopo` básica que camina, con modelo, textura y huevo de spawn.
+3. Variantes (6) y sombreros.
+4. Vuelo con jetpack + sistema de cansancio.
+5. Domesticación y nombre con Name Tag; seguir al dueño, sentarse.
+6. Montar y controlar el vuelo.
+7. Spawn natural de totopos salvajes.
+8. Energía astral (efectos y partículas).
