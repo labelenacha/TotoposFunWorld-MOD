@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#totopos:spawns_totopo",
+  "spawners": {
+    "type": "totopos:totopo",
+    "weight": 8,
+    "minCount": 2,
+    "maxCount": 4
+  }
+}

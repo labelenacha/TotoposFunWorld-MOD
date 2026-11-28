@@ -29,7 +29,11 @@ El objetivo del mod es que el jugador pueda encontrarlos, domesticarlos, nombrar
 - `mod_id=totopos` · `mod_name=Totopos Fun World` · paquete base `com.totopos.funworld`.
 - Clase principal: `TotoposMod` (constante `MODID`); configuración en `Config` (aún sin valores).
 - Si se cambia el `mod_id`, hay que cambiarlo a la vez en `gradle.properties`, `TotoposMod.MODID` y la carpeta `src/main/resources/assets/<mod_id>/`.
-- Todavía no hay entidades, items ni registros: solo el esqueleto.
+- Entidad `Totopo` (`entity/`): pasiva, camina, variantes de cuerpo `clasico`/`verde` (solo textura, `TotopoVariant`).
+- Sombreros como equipo (`item/TotopoHat`, `HatItem`): van en la ranura HEAD del totopo; clic derecho para ponerlo, agachado + mano vacía para quitarlo. `client/renderer/TotopoHatLayer` copia la pose de la cabeza al modelo del sombrero.
+- Modelos fuente en `src/main/resources/totopos/modelos/*.bbmodel` (Blockbench, Modded Entity). `client/model/TotopoMeshes.java` es GENERADO: tras editar un modelo, ejecutar `python3 tools/bbmodel_to_java.py`.
+- Spawn natural: `data/totopos/neoforge/biome_modifier/add_totopo_spawns.json` + tag `data/totopos/tags/worldgen/biome/spawns_totopo.json` (llanuras, praderas, sabanas, bosque de flores); requiere bloque de pasto (`Animal::checkAnimalSpawnRules`).
+- Pestaña creativa "Totopos" con huevo generador y sombreros. Pruebas: `./gradlew runGameTestServer` (`gametest/TotopoGameTests`).
 - Arte de referencia y pixel art en `src/main/resources/totopos/` (no forma parte de los assets del juego todavía):
   - Fotos/imágenes de referencia (`*.jpg`, `*.webp`).
   - `pixelart/`: 6 variantes × 3 vistas (`frente`, `lado`, `atras`) en `.ase` (fuente con capas, LibreSprite) y `.png` exportado, más `totopos_spritesheet`.

@@ -1,3 +1,10 @@
 {
-  "itemGroup.totopos": "Totopos"
+  "itemGroup.totopos": "Totopos",
+  "entity.totopos.totopo": "Totopo",
+  "item.totopos.totopo_spawn_egg": "Totopo Spawn Egg",
+  "item.totopos.hat_vaquero": "Cowboy Hat",
+  "item.totopos.hat_mexicano": "Charro Hat",
+  "item.totopos.hat_capitan": "Captain's Cap",
+  "item.totopos.hat_palomitas": "Popcorn Bucket",
+  "item.totopos.hat.tooltip": "Right-click a totopo to put it on. Sneak + right-click with an empty hand to take it off."
 }

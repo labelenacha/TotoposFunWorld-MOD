@@ -1,0 +1,33 @@
+package com.totopos.funworld.client;
+
+import com.totopos.funworld.TotoposMod;
+import com.totopos.funworld.client.model.ModModelLayers;
+import com.totopos.funworld.client.model.TotopoMeshes;
+import com.totopos.funworld.client.renderer.TotopoRenderer;
+import com.totopos.funworld.item.TotopoHat;
+import com.totopos.funworld.registry.ModEntities;
+
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+/** Punto de entrada solo de cliente: modelos y renderers. */
+@Mod(value = TotoposMod.MODID, dist = Dist.CLIENT)
+public class TotoposClient {
+    public TotoposClient(IEventBus modEventBus) {
+        modEventBus.addListener(TotoposClient::registerLayers);
+        modEventBus.addListener(TotoposClient::registerRenderers);
+    }
+
+    private static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(ModModelLayers.TOTOPO, TotopoMeshes::createTotopoLayer);
+        for (TotopoHat hat : TotopoHat.values()) {
+            event.registerLayerDefinition(ModModelLayers.HATS.get(hat), ModModelLayers.HAT_DEFINITIONS.get(hat));
+        }
+    }
+
+    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.TOTOPO.get(), TotopoRenderer::new);
+    }
+}

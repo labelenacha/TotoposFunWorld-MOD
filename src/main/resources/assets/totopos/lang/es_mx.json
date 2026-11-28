@@ -1,3 +1,10 @@
 {
-  "itemGroup.totopos": "Totopos"
+  "itemGroup.totopos": "Totopos",
+  "entity.totopos.totopo": "Totopo",
+  "item.totopos.totopo_spawn_egg": "Huevo generador de totopo",
+  "item.totopos.hat_vaquero": "Sombrero vaquero",
+  "item.totopos.hat_mexicano": "Sombrero de charro",
+  "item.totopos.hat_capitan": "Gorra de capitán",
+  "item.totopos.hat_palomitas": "Cubeta de palomitas",
+  "item.totopos.hat.tooltip": "Clic derecho sobre un totopo para ponérselo. Agáchate + clic derecho con la mano vacía para quitárselo."
 }
