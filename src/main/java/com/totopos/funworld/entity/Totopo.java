@@ -10,9 +10,15 @@ import com.totopos.funworld.item.HatItem;
 import com.totopos.funworld.item.TotopoHat;
 import com.totopos.funworld.registry.ModItems;
 import com.totopos.funworld.registry.ModSounds;
+import com.totopos.funworld.registry.ModTags;
+import com.simibubi.create.content.equipment.armor.BacktankUtil;
+import com.simibubi.create.foundation.particle.AirParticleData;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -20,6 +26,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -28,34 +35,56 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * El totopo: triceratops pasivo y amistoso. Camina, mira a los jugadores, huye si le pegan y
  * puede llevar un sombrero en la ranura de cabeza. Caminar lo cansa (fatiga interna): al
  * cansarse jadea y se queda quieto hasta recuperarse del todo.
- * (Jetpack, domesticación y montura llegarán en pasos siguientes.)
+ * Con un jetpack de Create Jetpack con aire en el pecho, prefiere volar: cambia a navegación de
+ * vuelo y gasta aire del tanque mientras está en el aire (volar no cansa).
+ * (Domesticación y montura llegarán en pasos siguientes.)
  * El totopo verde explosivo es otra entidad: {@link GreenTotopo}.
  */
 public class Totopo extends Animal {
     public static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(TotoposMod.MODID, "textures/entity/totopo/clasico.png");
 
+    /** Vuela con el jetpack (lleva uno con aire). Sincronizado para las partículas del cliente. */
+    private static final EntityDataAccessor<Boolean> DATA_JETPACK_ACTIVE =
+            SynchedEntityData.defineId(Totopo.class, EntityDataSerializers.BOOLEAN);
+
+    // Navegación y control de movimiento para cada modo; se intercambian al encender/apagar el jetpack.
+    private final PathNavigation groundNavigation;
+    private final MoveControl groundMoveControl;
+    private final PathNavigation flyingNavigation;
+    private final MoveControl flyingMoveControl;
+
     /** Ticks de caminar acumulados (0 = descansado, Config.FATIGUE_MAX = agotado). */
     private float fatigue;
     /** Se cansó y está descansando: no se mueve hasta que la fatiga vuelva a 0. */
     private boolean tired;
+    /** Estaba en el suelo el tick anterior (para detectar el despegue). */
+    private boolean wasOnGround = true;
+    /** Ticks que faltan para poder volver a sonar el despegue. */
+    private int takeoffSoundCooldown;
     /** Ticks que faltan para la siguiente pisada mientras camina (0 = suena en cuanto camine). */
     private int stepSoundCooldown;
 
@@ -63,12 +92,31 @@ public class Totopo extends Animal {
         super(type, level);
         // El sombrero siempre se suelta intacto al morir.
         this.setDropChance(EquipmentSlot.HEAD, 2.0F);
+        // El jetpack también (conserva el aire que le quede).
+        this.setDropChance(EquipmentSlot.CHEST, 2.0F);
+
+        this.groundNavigation = this.navigation;
+        this.groundMoveControl = this.moveControl;
+        FlyingPathNavigation flying = new FlyingPathNavigation(this, level);
+        flying.setCanOpenDoors(false);
+        flying.setCanFloat(true);
+        flying.setCanPassDoors(true);
+        this.flyingNavigation = flying;
+        // hoversInPlace = false: sin destino apaga el impulso y baja a posarse (como un loro).
+        this.flyingMoveControl = new FlyingMoveControl(this, 10, false);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_JETPACK_ACTIVE, false);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 14.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.2);
+                .add(Attributes.MOVEMENT_SPEED, 0.2)
+                .add(Attributes.FLYING_SPEED, 0.4);
     }
 
     @Override
@@ -77,7 +125,9 @@ public class Totopo extends Animal {
         // Cansado no se mueve, ni siquiera para huir (sí puede mirar alrededor y flotar).
         this.goalSelector.addGoal(1, new RestWhenTiredGoal(this));
         this.goalSelector.addGoal(2, new PanicGoal(this, 1.4));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0));
+        // Con jetpack activo pasea volando; si no, caminando.
+        this.goalSelector.addGoal(5, new JetpackWanderGoal(this));
+        this.goalSelector.addGoal(5, new WalkWanderGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
@@ -101,7 +151,12 @@ public class Totopo extends Animal {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide && this.isAlive()) {
+        if (this.level().isClientSide) {
+            if (this.isJetpackActive() && !this.onGround()) {
+                this.spawnJetpackParticles();
+            }
+        } else if (this.isAlive()) {
+            this.tickJetpack();
             boolean walking = this.isWalking();
             this.tickFatigue(walking);
             if (this.tickStepSound(walking)) {
@@ -176,6 +231,139 @@ public class Totopo extends Animal {
     protected void playStepSound(BlockPos pos, BlockState state) {
     }
 
+    // ---------------------------------------------------------------- jetpack
+
+    public ItemStack getJetpack() {
+        return this.getItemBySlot(EquipmentSlot.CHEST);
+    }
+
+    public static boolean isJetpack(ItemStack stack) {
+        return stack.is(ModTags.TOTOPO_JETPACKS);
+    }
+
+    /** Lleva un jetpack y le queda aire en el tanque. */
+    public boolean canUseJetpack() {
+        ItemStack jetpack = this.getJetpack();
+        return isJetpack(jetpack) && BacktankUtil.hasAirRemaining(jetpack);
+    }
+
+    /** Está en modo vuelo (navegación de vuelo). Funciona en cliente y servidor. */
+    public boolean isJetpackActive() {
+        return this.entityData.get(DATA_JETPACK_ACTIVE);
+    }
+
+    /**
+     * Servidor, cada tick: enciende o apaga el modo vuelo según quede aire y, mientras está en el
+     * aire, gasta {@code airPerSecond} cada segundo. Al acabarse el aire vuelve a caminar.
+     */
+    public void tickJetpack() {
+        boolean canFly = this.canUseJetpack() && !this.isPassenger();
+        if (canFly != this.isJetpackActive()) {
+            this.setJetpackActive(canFly);
+        }
+        if (this.tickTakeoff(canFly, this.onGround())) {
+            this.playSound(ModSounds.TOTOPO_JETPACK_TAKEOFF.get(), 1.0F, 0.95F + this.random.nextFloat() * 0.1F);
+        }
+        if (canFly && !this.onGround() && !this.isInWater() && this.tickCount % 20 == 0) {
+            int cost = Config.JETPACK_AIR_PER_SECOND.get();
+            if (cost > 0) {
+                BacktankUtil.consumeAir(this, this.getJetpack(), cost);
+            }
+        }
+    }
+
+    /**
+     * Despegue: con el jetpack activo pasa de estar en el suelo a estar en el aire. Devuelve true en el
+     * tick en que toca sonar; tras sonar espera {@code takeoffSoundCooldown} ticks antes de repetirlo.
+     */
+    public boolean tickTakeoff(boolean jetpackActive, boolean onGround) {
+        boolean takeoff = jetpackActive && this.wasOnGround && !onGround && !this.isInWater();
+        this.wasOnGround = onGround;
+        if (this.takeoffSoundCooldown > 0) {
+            this.takeoffSoundCooldown--;
+            return false;
+        }
+        if (takeoff) {
+            this.takeoffSoundCooldown = Config.JETPACK_TAKEOFF_SOUND_COOLDOWN.get();
+            return true;
+        }
+        return false;
+    }
+
+    private void setJetpackActive(boolean active) {
+        this.navigation.stop();
+        this.navigation = active ? this.flyingNavigation : this.groundNavigation;
+        this.moveControl = active ? this.flyingMoveControl : this.groundMoveControl;
+        if (!active) {
+            this.setNoGravity(false);
+        }
+        this.entityData.set(DATA_JETPACK_ACTIVE, active);
+    }
+
+    /** Aire a presión saliendo de las dos toberas, que apuntan hacia la cola. */
+    private void spawnJetpackParticles() {
+        float yaw = this.yBodyRot * ((float) Math.PI / 180.0F);
+        Vec3 back = new Vec3(Math.sin(yaw), 0.0, -Math.cos(yaw));   // hacia la cola
+        Vec3 side = new Vec3(Math.cos(yaw), 0.0, Math.sin(yaw));
+        Vec3 nozzles = this.position().add(back.scale(0.67)).add(0.0, 1.7, 0.0);
+        for (int i = -1; i <= 1; i += 2) {
+            Vec3 p = nozzles.add(side.scale(0.31 * i));
+            Vec3 d = back.scale(0.6).add(0.0, -0.4, 0.0);
+            this.level().addParticle(new AirParticleData(0.0F, 0.01F), p.x, p.y, p.z, d.x, d.y, d.z);
+        }
+    }
+
+    /** Con el jetpack puesto no se hace daño al caer (aterriza frenando con el aire). */
+    @Override
+    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
+        if (isJetpack(this.getJetpack())) {
+            return false;
+        }
+        return super.causeFallDamage(fallDistance, multiplier, source);
+    }
+
+    /** Pasea volando mientras el jetpack está activo. */
+    static class JetpackWanderGoal extends WaterAvoidingRandomFlyingGoal {
+        private final Totopo totopo;
+
+        JetpackWanderGoal(Totopo totopo) {
+            super(totopo, 1.0);
+            this.totopo = totopo;
+        }
+
+        @Override
+        public boolean canUse() {
+            return this.totopo.isJetpackActive() && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return this.totopo.isJetpackActive() && super.canContinueToUse();
+        }
+    }
+
+    /** Pasea caminando cuando no tiene jetpack activo. */
+    static class WalkWanderGoal extends WaterAvoidingRandomStrollGoal {
+        private final Totopo totopo;
+
+        WalkWanderGoal(Totopo totopo) {
+            super(totopo, 1.0);
+            this.totopo = totopo;
+        }
+
+        @Override
+        public boolean canUse() {
+            return !this.totopo.isJetpackActive() && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !this.totopo.isJetpackActive() && super.canContinueToUse();
+        }
+    }
+
+    // ---------------------------------------------------------------- guardado
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
@@ -201,7 +389,8 @@ public class Totopo extends Animal {
 
         @Override
         public boolean canUse() {
-            return this.totopo.isTired();
+            // Con el jetpack activo no se queda tirado: prefiere volar (y volando se recupera).
+            return this.totopo.isTired() && !this.totopo.isJetpackActive();
         }
 
         @Override
@@ -230,7 +419,8 @@ public class Totopo extends Animal {
 
     /**
      * Clic derecho con un sombrero: se lo pone (devuelve el anterior si tenía uno).
-     * Shift + clic derecho con la mano vacía: se lo quita y te lo da.
+     * Clic derecho con un jetpack de Create Jetpack: se lo pone en el pecho (igual, devuelve el anterior).
+     * Shift + clic derecho con la mano vacía: le quita el sombrero o, si no tiene, el jetpack.
      */
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
@@ -248,14 +438,30 @@ public class Totopo extends Animal {
             return InteractionResult.sidedSuccess(this.level().isClientSide);
         }
 
-        if (held.isEmpty() && player.isSecondaryUseActive() && !this.getHat().isEmpty()) {
+        if (isJetpack(held)) {
             if (!this.level().isClientSide) {
-                ItemStack hat = this.getHat();
-                this.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-                giveOrDrop(player, hat);
-                this.playSound(SoundEvents.ITEM_PICKUP, 0.6F, 1.0F);
+                ItemStack previous = this.getJetpack();
+                this.setItemSlot(EquipmentSlot.CHEST, held.copyWithCount(1));
+                held.consume(1, player);
+                giveOrDrop(player, previous);
+                this.setPersistenceRequired();
+                this.playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 1.0F, 1.0F);
             }
             return InteractionResult.sidedSuccess(this.level().isClientSide);
+        }
+
+        if (held.isEmpty() && player.isSecondaryUseActive()) {
+            EquipmentSlot slot = !this.getHat().isEmpty() ? EquipmentSlot.HEAD
+                    : !this.getJetpack().isEmpty() ? EquipmentSlot.CHEST : null;
+            if (slot != null) {
+                if (!this.level().isClientSide) {
+                    ItemStack removed = this.getItemBySlot(slot);
+                    this.setItemSlot(slot, ItemStack.EMPTY);
+                    giveOrDrop(player, removed);
+                    this.playSound(SoundEvents.ITEM_PICKUP, 0.6F, 1.0F);
+                }
+                return InteractionResult.sidedSuccess(this.level().isClientSide);
+            }
         }
 
         return super.mobInteract(player, hand);

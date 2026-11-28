@@ -10,5 +10,6 @@
   "item.totopos.hat_palomitas": "Cubeta de palomitas",
   "item.totopos.hat.tooltip": "Clic derecho sobre un totopo para ponérselo. Agáchate + clic derecho con la mano vacía para quitárselo.",
   "subtitles.totopos.entity.totopo.step": "Pasos de totopo",
-  "subtitles.totopos.entity.totopo.exhaust": "Totopo jadea, cansado"
+  "subtitles.totopos.entity.totopo.exhaust": "Totopo jadea, cansado",
+  "subtitles.totopos.entity.totopo.jetpack_takeoff": "Despega el jetpack del totopo"
 }

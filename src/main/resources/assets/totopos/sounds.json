@@ -16,5 +16,11 @@
     "sounds": [
       "totopos:totopo/exhaust"
     ]
+  },
+  "entity.totopo.jetpack_takeoff": {
+    "subtitle": "subtitles.totopos.entity.totopo.jetpack_takeoff",
+    "sounds": [
+      "totopos:totopo/jetpack_takeoff"
+    ]
   }
 }

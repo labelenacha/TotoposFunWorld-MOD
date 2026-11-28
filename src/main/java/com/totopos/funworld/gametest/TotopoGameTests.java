@@ -8,12 +8,17 @@ import com.totopos.funworld.item.TotopoHat;
 import com.totopos.funworld.registry.ModEntities;
 import com.totopos.funworld.registry.ModItems;
 
+import com.simibubi.create.AllDataComponents;
+import com.simibubi.create.content.equipment.armor.BacktankUtil;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -173,6 +178,109 @@ public class TotopoGameTests {
         Totopo copy = ModEntities.TOTOPO.get().create(helper.getLevel());
         copy.load(totopo.saveWithoutId(new CompoundTag()));
         helper.assertTrue(copy.isTired() && copy.getFatigue() == totopo.getFatigue(), "La fatiga debería guardarse en NBT");
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- jetpack (Create Jetpack)
+
+    private static ItemStack jetpack(int air) {
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("create_jetpack", "jetpack")));
+        stack.set(AllDataComponents.BACKTANK_AIR, air);
+        return stack;
+    }
+
+    @GameTest(template = "platform")
+    public static void createJetpackIsATotopoJetpack(GameTestHelper helper) {
+        helper.assertTrue(Totopo.isJetpack(jetpack(0)), "El jetpack de Create Jetpack debería estar en totopos:totopo_jetpacks");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void jetpackCanBePutOnAndTakenOff(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, jetpack(BacktankUtil.maxAirWithoutEnchants()));
+
+        totopo.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(Totopo.isJetpack(totopo.getJetpack()), "El totopo debería llevar el jetpack en el pecho");
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "El jetpack debería salir de la mano del jugador");
+
+        player.setShiftKeyDown(true);
+        totopo.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(totopo.getJetpack().isEmpty(), "Agachado + mano vacía debería quitar el jetpack");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void hatComesOffBeforeJetpack(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        totopo.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.hat(TotopoHat.VAQUERO)));
+        totopo.setItemSlot(EquipmentSlot.CHEST, jetpack(100));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setShiftKeyDown(true);
+
+        totopo.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(totopo.getHat().isEmpty() && !totopo.getJetpack().isEmpty(), "Primero se quita el sombrero");
+        // El sombrero quitado cae en la mano vacía del jugador: la vaciamos para el segundo clic.
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        totopo.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(totopo.getJetpack().isEmpty(), "Después el jetpack");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void jetpackWithAirActivatesFlight(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        totopo.setItemSlot(EquipmentSlot.CHEST, jetpack(100));
+        totopo.tickJetpack();
+        helper.assertTrue(totopo.isJetpackActive(), "Con aire en el tanque debería pasar a modo vuelo");
+
+        totopo.setItemSlot(EquipmentSlot.CHEST, jetpack(0));
+        totopo.tickJetpack();
+        helper.assertTrue(!totopo.isJetpackActive(), "Sin aire debería volver a caminar");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void flyingConsumesAir(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), new BlockPos(2, 4, 2));
+        totopo.setItemSlot(EquipmentSlot.CHEST, jetpack(100));
+        // Le pedimos volar hacia un punto en el aire (sin destino se posaría en el suelo).
+        Vec3 sky = helper.absoluteVec(new Vec3(2.5, 6.0, 2.5));
+        helper.onEachTick(() -> totopo.getMoveControl().setWantedPosition(sky.x, sky.y, sky.z, 1.0));
+        helper.succeedWhen(() -> helper.assertTrue(BacktankUtil.getAir(totopo.getJetpack()) < 100,
+                "Volando debería gastar aire (aire=" + BacktankUtil.getAir(totopo.getJetpack())
+                        + ", activo=" + totopo.isJetpackActive() + ", suelo=" + totopo.onGround()
+                        + ", ticks=" + totopo.tickCount + ", vivo=" + totopo.isAlive() + ")"));
+    }
+
+    @GameTest(template = "platform")
+    public static void takeoffSoundPlaysOnceWhenLeavingTheGround(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        helper.assertTrue(!totopo.tickTakeoff(false, false), "Sin jetpack activo no suena al dejar el suelo");
+        totopo.tickTakeoff(true, true);
+        helper.assertTrue(totopo.tickTakeoff(true, false), "Debería sonar al despegar con el jetpack");
+        helper.assertTrue(!totopo.tickTakeoff(true, false), "Volando no debería repetirse");
+        // Un saltito justo después: aterriza y vuelve a despegar dentro de la espera.
+        totopo.tickTakeoff(true, true);
+        helper.assertTrue(!totopo.tickTakeoff(true, false), "Dentro de la espera no debería repetirse");
+        int cooldown = Config.JETPACK_TAKEOFF_SOUND_COOLDOWN.get();
+        for (int i = 0; i < cooldown; i++) {
+            totopo.tickTakeoff(true, true);
+        }
+        helper.assertTrue(totopo.tickTakeoff(true, false), "Pasada la espera, un nuevo despegue vuelve a sonar");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void jetpackIsSaved(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        totopo.setItemSlot(EquipmentSlot.CHEST, jetpack(321));
+        Totopo copy = ModEntities.TOTOPO.get().create(helper.getLevel());
+        copy.load(totopo.saveWithoutId(new CompoundTag()));
+        helper.assertTrue(Totopo.isJetpack(copy.getJetpack()) && BacktankUtil.getAir(copy.getJetpack()) == 321,
+                "El jetpack y su aire deberían guardarse en NBT");
         helper.succeed();
     }
 

@@ -27,7 +27,32 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    // Create (y sus librerías Ponder y Flywheel)
+    maven {
+        url = "https://maven.createmod.net"
+        content {
+            includeGroup "com.simibubi.create"
+            includeGroup "net.createmod.ponder"
+            includeGroup "dev.engine-room.flywheel"
+        }
+    }
+    // Registrate (lo usa Create)
+    maven {
+        url = "https://mvn.devos.one/snapshots"
+        content { includeGroup "com.tterrag.registrate" }
+    }
+    // Kotlin for Forge (lo necesita Create Jetpack)
+    maven {
+        url = "https://thedarkcolour.github.io/KotlinForForge/"
+        content { includeGroup "thedarkcolour" }
+    }
+    // Mods publicados en Modrinth (Create Jetpack)
+    exclusiveContent {
+        forRepository {
+            maven { url = "https://api.modrinth.com/maven" }
+        }
+        filter { includeGroup "maven.modrinth" }
+    }
 }
 
 base {
@@ -116,6 +141,15 @@ configurations {
 }
 
 dependencies {
+    // Create: compilamos contra su API de tanques de aire (BacktankUtil). El jar ya trae dentro
+    // (jar-in-jar) Registrate, Ponder y Flywheel, así que no se piden aparte.
+    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false }
+
+    // Create Jetpack: solo hace falta al ejecutar (reconocemos sus jetpacks por la etiqueta
+    // totopos:totopo_jetpacks, sin usar sus clases). Trae flightlib dentro del jar.
+    runtimeOnly "maven.modrinth:create-jetpack:${create_jetpack_version}"
+    runtimeOnly "thedarkcolour:kotlinforforge-neoforge:${kotlin_for_forge_version}"
+
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
@@ -151,6 +185,8 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            create_version         : create_version,
+            create_jetpack_min_version: create_jetpack_min_version,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

@@ -39,6 +39,22 @@ public class Config {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Jetpack (de Create Jetpack) que el totopo lleva en la ranura del pecho.",
+                "Con aire en el tanque vuela; sin aire vuelve a caminar.").push("jetpack");
+    }
+
+    public static final ModConfigSpec.IntValue JETPACK_AIR_PER_SECOND = BUILDER
+            .comment("Aire del tanque que gasta el totopo por cada segundo en el aire.",
+                    "Un jetpack lleno sin encantar tiene 900 de aire (15 minutos de vuelo con 1).")
+            .defineInRange("airPerSecond", 1, 0, 900);
+
+    public static final ModConfigSpec.IntValue JETPACK_TAKEOFF_SOUND_COOLDOWN = BUILDER
+            .comment("Ticks mínimos entre dos sonidos de despegue, para que los saltitos no lo repitan",
+                    "(el sonido dura ~2 s = 40 ticks).")
+            .defineInRange("takeoffSoundCooldown", 40, 0, 1200);
+
+    static {
+        BUILDER.pop();
     }
 
     static final ModConfigSpec SPEC = BUILDER.build();

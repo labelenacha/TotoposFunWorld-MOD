@@ -26,7 +26,7 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 ### Caminar vs. jetpack
 - ✅ Cada totopo tiene un **indicador de fatiga** interno que el jugador no ve. Caminar lo llena. Cuando llega al máximo, el totopo **jadea** y se queda quieto hasta recuperarse del todo.
 - ✅ Sus **pasos** suenan al caminar.
-- Volar con el **jetpack** no lo cansa (o casi nada), así que lo prefiere para los trayectos largos. Al volar suelta partículas y suena el jetpack.
+- ✅ **Jetpack de Create Jetpack**: clic derecho con un jetpack (normal o de netherite) sobre un totopo para ponérselo en la espalda; agachado + mano vacía se lo quita (primero el sombrero, si lleva). Mientras al tanque le quede **aire a presión** el totopo prefiere **volar**: pasea por el aire, se posa de vez en cuando y suelta aire por las toberas. Cada vez que **despega** suena el arranque del jetpack. Volar no lo cansa, gasta 1 de aire por segundo en el aire (configurable) y con el jetpack puesto no se hace daño al caer. Sin aire vuelve a caminar. El tanque se recarga como cualquier tanque de Create (colocándolo y dándole rotación).
 
 ### Salvajes y domesticados
 - ✅ Los totopos **salvajes** aparecen solos en el mundo, en grupos de 2 a 4, sobre el pasto de llanuras, praderas, sabanas y bosques de flores.
@@ -47,10 +47,14 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 
 | Componente | Versión |
 |---|---|
-| Minecraft | 1.21 |
-| NeoForge | 21.0.167 |
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.268 |
 | Java | 21 |
-| Mappings | Parchment 2024.11.10 |
+| Mappings | Parchment 2024.11.17 |
+| [Create](https://modrinth.com/mod/create) | 6.0.11 (obligatorio) |
+| [Create Jetpack](https://modrinth.com/mod/create-jetpack) | 5.2.1 (obligatorio; necesita [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge)) |
+
+Para jugar hay que instalar también Create, Create Jetpack y Kotlin for Forge. En desarrollo Gradle los descarga solo.
 
 El proyecto se generó a partir del MDK oficial de NeoForge (ModDevGradle `net.neoforged.moddev` 2.0.148) e incluye el Gradle wrapper.
 
@@ -116,9 +120,14 @@ Marca cada hito con `[x]` cuando esté conseguido.
   - [x] `totopo_foot_movement.mp3` cortado en 7 pisadas (`assets/totopos/sounds/totopo/step1-7.ogg`): mientras camina suena una al azar cada 15 ticks (¾ s), ajustable con `stepSoundInterval`.
   - [x] `totopo_exhaust.mp3` → `exhaust.ogg`: suena cuando se cansa.
   - [x] Convertidos a `.ogg` mono, registrados como `SoundEvent` (`ModSounds` + `sounds.json`) y con subtítulos.
-- [ ] **Hito 5 — Jetpack**
-  - Decidir entre usar **Create** como base (tiene un add-on de jetpack) o hacer un **jetpack propio**.
-  - Integrar el vuelo con jetpack (`totopo_jetpak_start.mp3` para el arranque).
+- [x] **Hito 5 — Jetpack (con Create y Create Jetpack)**
+  - [x] Decisión: usar **Create** + **[Create Jetpack](https://modrinth.com/mod/create-jetpack)** como dependencias obligatorias (frente a Create Stuff 'N Additions, que no tiene código abierto).
+  - [x] Proyecto actualizado a **Minecraft 1.21.1 / NeoForge 21.1.268** (Create 6 no existe para 1.21) y dependencias descargadas por Gradle.
+  - [x] El jetpack se pone en la **ranura del pecho** (clic derecho) y se quita agachado con la mano vacía (primero el sombrero); se dibuja acostado sobre el lomo.
+  - [x] Con **aire** en el tanque el totopo **prefiere volar** (navegación de vuelo, se posa de vez en cuando); gasta aire en el aire (`airPerSecond`) y sin aire vuelve a caminar. Volar no cansa y con jetpack no hay daño por caída.
+  - [x] Partículas de aire de Create en las toberas.
+  - [x] Sonido de despegue: `totopo_jetpak_start.mp3` → `jetpack_takeoff.ogg` (sin el silencio inicial), con espera para no repetirse (`takeoffSoundCooldown`).
+  - [x] Pruebas automáticas del jetpack (18 pruebas en total).
 
 ### Más adelante
 

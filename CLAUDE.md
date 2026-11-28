@@ -8,9 +8,10 @@ El objetivo del mod es que el jugador pueda encontrarlos, domesticarlos, nombrar
 
 ## Stack técnico
 
-- **Minecraft 1.21** + **NeoForge 21.0.167** (plugin `net.neoforged.moddev` 2.0.148, ModDevGradle).
+- **Minecraft 1.21.1** + **NeoForge 21.1.268** (plugin `net.neoforged.moddev` 2.0.148, ModDevGradle).
+- Dependencias obligatorias: **Create 6.0.11** (compilamos contra `BacktankUtil`) y **Create Jetpack 5.2.1** (solo en ejecución, desde el maven de Modrinth; necesita Kotlin for Forge y trae flightlib dentro). Versiones en `gradle.properties`, repos en `build.gradle`, dependencias del jugador en `neoforge.mods.toml`.
 - **Java 21**, Gradle wrapper incluido.
-- Mappings: **Parchment** 2024.11.10 (nombres de parámetros legibles).
+- Mappings: **Parchment** 2024.11.17 para 1.21.1 (nombres de parámetros legibles).
 - Generado desde el MDK oficial de NeoForge; aún conserva los nombres de ejemplo (ver "Estado actual").
 
 ### Comandos
@@ -31,6 +32,7 @@ El objetivo del mod es que el jugador pueda encontrarlos, domesticarlos, nombrar
 - Si se cambia el `mod_id`, hay que cambiarlo a la vez en `gradle.properties`, `TotoposMod.MODID` y la carpeta `src/main/resources/assets/<mod_id>/`.
 - Entidad `Totopo` (`entity/`): pasiva, camina, textura `clasico`.
 - Fatiga (Hito 3) en `Totopo.tickFatigue`: sube 1/tick caminando; al máximo se cansa (`RestWhenTiredGoal` bloquea MOVE) y suena `entity.totopo.exhaust`; vuelve a moverse al llegar a 0. Valores en `Config` (sección `fatigue`). Pasos por intervalos: `tickStepSound` (cada `stepSoundInterval` ticks caminando; `playStepSound` vanilla anulado) → `entity.totopo.step` (7 variantes en `assets/totopos/sounds/totopo/`).
+- Jetpack (Hito 5, opción "Create obligatorio"): el totopo lleva un jetpack de **Create Jetpack** en la ranura CHEST (clic derecho con él; agachado + mano vacía quita primero el sombrero y luego el jetpack). Se reconocen por la etiqueta `totopos:totopo_jetpacks` (`ModTags`), no por sus clases. `Totopo.tickJetpack`: con aire (`BacktankUtil`) cambia `navigation`/`moveControl` a `FlyingPathNavigation`/`FlyingMoveControl` (se posa solo cuando no tiene destino), gasta `jetpack.airPerSecond` cada segundo en el aire y sin aire vuelve a caminar. Con jetpack activo no se queda a descansar y no recibe daño por caída. Partículas `AirParticleData` de Create en las toberas. Al despegar (pasa de suelo a aire con el jetpack activo, `tickTakeoff`) suena `entity.totopo.jetpack_takeoff` (`sounds/totopo/jetpack_takeoff.ogg`, de `totopos/sounds/totopo_jetpak_start.mp3` sin el silencio inicial), con espera `jetpack.takeoffSoundCooldown`. `client/renderer/TotopoJetpackLayer` dibuja el modelo de objeto del jetpack acostado sobre el lomo.
 - Entidad `GreenTotopo` (`green_totopo`): mismo modelo con textura `verde`, pero hostil: extiende `Creeper` (persigue, se hincha y explota cerca del jugador). Categoría MONSTER, aparece en la oscuridad en los mismos biomas con pasto.
 - Sombreros como equipo (`item/TotopoHat`, `HatItem`): van en la ranura HEAD del totopo; clic derecho para ponerlo, agachado + mano vacía para quitarlo. `client/renderer/TotopoHatLayer` copia la pose de la cabeza al modelo del sombrero.
 - Modelos fuente en `src/main/resources/totopos/modelos/*.bbmodel` (Blockbench, Modded Entity). `client/model/TotopoMeshes.java` es GENERADO: tras editar un modelo, ejecutar `python3 tools/bbmodel_to_java.py`.

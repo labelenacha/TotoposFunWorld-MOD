@@ -12,6 +12,7 @@ public class TotopoRenderer extends MobRenderer<Totopo, TotopoModel<Totopo>> {
     public TotopoRenderer(EntityRendererProvider.Context context) {
         super(context, new TotopoModel<>(context.bakeLayer(ModModelLayers.TOTOPO)), 0.7F);
         this.addLayer(new TotopoHatLayer(this, context.getModelSet()));
+        this.addLayer(new TotopoJetpackLayer(this, context.getItemRenderer()));
     }
 
     @Override

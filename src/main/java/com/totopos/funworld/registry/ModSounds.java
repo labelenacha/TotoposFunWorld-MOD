@@ -18,6 +18,8 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> TOTOPO_STEP = register("entity.totopo.step");
     /** Jadeo de cansancio (totopo_exhaust.mp3). */
     public static final Supplier<SoundEvent> TOTOPO_EXHAUST = register("entity.totopo.exhaust");
+    /** Despegue del jetpack (totopo_jetpak_start.mp3, sin el silencio inicial). */
+    public static final Supplier<SoundEvent> TOTOPO_JETPACK_TAKEOFF = register("entity.totopo.jetpack_takeoff");
 
     private static Supplier<SoundEvent> register(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(TotoposMod.MODID, name);
