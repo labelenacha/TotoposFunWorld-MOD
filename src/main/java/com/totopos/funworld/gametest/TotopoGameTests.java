@@ -1,5 +1,6 @@
 package com.totopos.funworld.gametest;
 
+import com.totopos.funworld.Config;
 import com.totopos.funworld.TotoposMod;
 import com.totopos.funworld.entity.Totopo;
 import com.totopos.funworld.entity.GreenTotopo;
@@ -88,6 +89,94 @@ public class TotopoGameTests {
         green.setTarget(player);
         helper.succeedWhen(() -> helper.assertTrue(!green.isAlive(), "El totopo verde todavía no ha explotado"));
     }
+
+
+    // ---------------------------------------------------------------- fatiga
+
+    @GameTest(template = "platform")
+    public static void walkingRaisesFatigue(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), new BlockPos(1, 1, 1));
+        Vec3 start = totopo.position();
+        Vec3 target = helper.absoluteVec(new Vec3(3.5, 1.0, 3.5));
+        // Control de movimiento directo: el pathfinding de la plataforma de prueba no sirve para un mob tan ancho.
+        helper.runAfterDelay(2, () -> totopo.getMoveControl().setWantedPosition(target.x, target.y, target.z, 1.0));
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(totopo.position().distanceTo(start) > 0.3, "El totopo debería haber caminado");
+            helper.assertTrue(totopo.getFatigue() > 0.0F, "Caminar debería subir la fatiga (fatiga=" + totopo.getFatigue() + ")");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "platform")
+    public static void tiredTotopoOnlyMovesAfterFullRecovery(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        int max = Config.FATIGUE_MAX.get();
+        for (int i = 0; i < max - 1; i++) {
+            totopo.tickFatigue(true);
+        }
+        helper.assertTrue(!totopo.isTired(), "No debería cansarse antes del máximo");
+        totopo.tickFatigue(true);
+        helper.assertTrue(totopo.isTired(), "Al llegar al máximo debería cansarse");
+
+        totopo.tickFatigue(false);
+        helper.assertTrue(totopo.isTired() && totopo.getFatigue() > 0.0F, "Debería seguir cansado mientras se recupera");
+        int ticks = 0;
+        while (totopo.isTired() && ticks++ < 100_000) {
+            totopo.tickFatigue(false);
+        }
+        helper.assertTrue(!totopo.isTired() && totopo.getFatigue() == 0.0F, "Solo deja de estar cansado al recuperarse del todo");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void tiredTotopoStaysStill(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), new BlockPos(1, 1, 1));
+        for (int i = 0; i < Config.FATIGUE_MAX.get(); i++) {
+            totopo.tickFatigue(true);
+        }
+        Vec3 start = totopo.position();
+        Vec3 target = helper.absoluteVec(new Vec3(3.5, 1.0, 3.5));
+        // Le pedimos moverse igual que en walkingRaisesFatigue (que sí camina): cansado no debe hacerlo.
+        helper.runAfterDelay(2, () -> totopo.getMoveControl().setWantedPosition(target.x, target.y, target.z, 1.0));
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(totopo.isTired(), "Debería seguir cansado");
+            helper.assertTrue(totopo.position().distanceTo(start) < 0.3, "Cansado no debería moverse");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "platform")
+    public static void stepSoundPlaysAtIntervals(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        int interval = Config.STEP_SOUND_INTERVAL.get();
+        int plays = 0;
+        for (int tick = 0; tick < interval * 4; tick++) {
+            if (totopo.tickStepSound(true)) {
+                plays++;
+                helper.assertTrue(tick % interval == 0, "La pisada debería sonar cada " + interval + " ticks (sonó en el tick " + tick + ")");
+            }
+        }
+        helper.assertTrue(plays == 4, "En " + (interval * 4) + " ticks caminando deberían sonar 4 pisadas, sonaron " + plays);
+        for (int tick = 0; tick < interval * 2; tick++) {
+            helper.assertTrue(!totopo.tickStepSound(false), "Quieto no deberían sonar pisadas");
+        }
+        helper.assertTrue(totopo.tickStepSound(true), "Al volver a caminar, la primera pisada suena enseguida");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void fatigueIsSaved(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        for (int i = 0; i < Config.FATIGUE_MAX.get(); i++) {
+            totopo.tickFatigue(true);
+        }
+        Totopo copy = ModEntities.TOTOPO.get().create(helper.getLevel());
+        copy.load(totopo.saveWithoutId(new CompoundTag()));
+        helper.assertTrue(copy.isTired() && copy.getFatigue() == totopo.getFatigue(), "La fatiga debería guardarse en NBT");
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- spawn
 
     @GameTest(template = "platform")
     public static void spawnsInGrassyBiomesOnly(GameTestHelper helper) {

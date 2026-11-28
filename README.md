@@ -24,7 +24,8 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 - ✅ Aparece en la oscuridad (de noche o en cuevas) en los mismos biomas con pasto; nunca en pacífico.
 
 ### Caminar vs. jetpack
-- Cada totopo tiene un **indicador de fatiga** interno que el jugador no ve. Caminar lo llena. Cuando llega al máximo, el totopo se queda quieto hasta recuperarse del todo.
+- ✅ Cada totopo tiene un **indicador de fatiga** interno que el jugador no ve. Caminar lo llena. Cuando llega al máximo, el totopo **jadea** y se queda quieto hasta recuperarse del todo.
+- ✅ Sus **pasos** suenan al caminar.
 - Volar con el **jetpack** no lo cansa (o casi nada), así que lo prefiere para los trayectos largos. Al volar suelta partículas y suena el jetpack.
 
 ### Salvajes y domesticados
@@ -105,16 +106,16 @@ Marca cada hito con `[x]` cuando esté conseguido.
   - [x] Sombreros que se ponen y se quitan como ropa (ranura de cabeza, como el casco de Steve).
   - [x] Totopo verde como entidad aparte con comportamiento de creeper (explota si te acercas), con su propio huevo.
   - [x] Pruebas automáticas (`./gradlew runGameTestServer`).
-- [ ] **Hito 3 — Fatiga interna (sin jetpack)**
-  - El totopo se mueve **caminando**; el jetpack todavía no se usa.
-  - Cada totopo tiene su **propio indicador de fatiga**, interno. El jugador no lo ve: no hay barra ni HUD.
-  - La fatiga sube mientras camina. Al llegar al **máximo**, el totopo se cansa y **se queda quieto**.
-  - Descansando, la fatiga baja. Solo cuando se ha **recuperado del todo** vuelve a moverse.
-- [ ] **Hito 4 — Sonidos de fatiga y movimiento**
-  - Integrar los audios de `src/main/resources/totopos/sounds/`:
-    - `totopo_foot_movement.mp3`: pasos al caminar.
-    - `totopo_exhaust.mp3`: cuando se cansa.
-  - Minecraft solo reproduce `.ogg`, así que hay que convertirlos, registrarlos como `SoundEvent` (`sounds.json`) y ponerlos en `assets/totopos/sounds/`.
+- [x] **Hito 3 — Fatiga interna (sin jetpack)**
+  - [x] El totopo se mueve **caminando**; el jetpack todavía no se usa.
+  - [x] Cada totopo tiene su **propio indicador de fatiga**, interno. El jugador no lo ve: no hay barra ni HUD.
+  - [x] La fatiga sube mientras camina. Al llegar al **máximo**, el totopo se cansa y **se queda quieto** (ni siquiera huye).
+  - [x] Descansando, la fatiga baja. Solo cuando se ha **recuperado del todo** vuelve a moverse.
+  - [x] Se guarda al salir del mundo y se ajusta en `config/totopos-common.toml` (`maxFatigue`, `restRecoveryPerTick`, `idleRecoveryPerTick`).
+- [x] **Hito 4 — Sonidos de fatiga y movimiento**
+  - [x] `totopo_foot_movement.mp3` cortado en 7 pisadas (`assets/totopos/sounds/totopo/step1-7.ogg`): mientras camina suena una al azar cada 15 ticks (¾ s), ajustable con `stepSoundInterval`.
+  - [x] `totopo_exhaust.mp3` → `exhaust.ogg`: suena cuando se cansa.
+  - [x] Convertidos a `.ogg` mono, registrados como `SoundEvent` (`ModSounds` + `sounds.json`) y con subtítulos.
 - [ ] **Hito 5 — Jetpack**
   - Decidir entre usar **Create** como base (tiene un add-on de jetpack) o hacer un **jetpack propio**.
   - Integrar el vuelo con jetpack (`totopo_jetpak_start.mp3` para el arranque).

@@ -1,0 +1,20 @@
+{
+  "entity.totopo.step": {
+    "subtitle": "subtitles.totopos.entity.totopo.step",
+    "sounds": [
+      "totopos:totopo/step1",
+      "totopos:totopo/step2",
+      "totopos:totopo/step3",
+      "totopos:totopo/step4",
+      "totopos:totopo/step5",
+      "totopos:totopo/step6",
+      "totopos:totopo/step7"
+    ]
+  },
+  "entity.totopo.exhaust": {
+    "subtitle": "subtitles.totopos.entity.totopo.exhaust",
+    "sounds": [
+      "totopos:totopo/exhaust"
+    ]
+  }
+}

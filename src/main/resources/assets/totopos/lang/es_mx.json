@@ -8,5 +8,7 @@
   "item.totopos.hat_mexicano": "Sombrero de charro",
   "item.totopos.hat_capitan": "Gorra de capitán",
   "item.totopos.hat_palomitas": "Cubeta de palomitas",
-  "item.totopos.hat.tooltip": "Clic derecho sobre un totopo para ponérselo. Agáchate + clic derecho con la mano vacía para quitárselo."
+  "item.totopos.hat.tooltip": "Clic derecho sobre un totopo para ponérselo. Agáchate + clic derecho con la mano vacía para quitárselo.",
+  "subtitles.totopos.entity.totopo.step": "Pasos de totopo",
+  "subtitles.totopos.entity.totopo.exhaust": "Totopo jadea, cansado"
 }

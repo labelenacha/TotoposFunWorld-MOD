@@ -8,6 +8,7 @@ import com.totopos.funworld.entity.Totopo;
 import com.totopos.funworld.registry.ModCreativeTabs;
 import com.totopos.funworld.registry.ModEntities;
 import com.totopos.funworld.registry.ModItems;
+import com.totopos.funworld.registry.ModSounds;
 
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.animal.Animal;
@@ -36,6 +37,7 @@ public class TotoposMod {
         ModEntities.ENTITY_TYPES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
+        ModSounds.SOUND_EVENTS.register(modEventBus);
 
         modEventBus.addListener(TotoposMod::registerAttributes);
         modEventBus.addListener(TotoposMod::registerSpawnPlacements);

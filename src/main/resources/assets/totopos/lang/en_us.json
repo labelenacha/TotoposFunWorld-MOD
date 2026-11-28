@@ -8,5 +8,7 @@
   "item.totopos.hat_mexicano": "Charro Hat",
   "item.totopos.hat_capitan": "Captain's Cap",
   "item.totopos.hat_palomitas": "Popcorn Bucket",
-  "item.totopos.hat.tooltip": "Right-click a totopo to put it on. Sneak + right-click with an empty hand to take it off."
+  "item.totopos.hat.tooltip": "Right-click a totopo to put it on. Sneak + right-click with an empty hand to take it off.",
+  "subtitles.totopos.entity.totopo.step": "Totopo steps",
+  "subtitles.totopos.entity.totopo.exhaust": "Totopo pants, exhausted"
 }

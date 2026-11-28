@@ -30,6 +30,7 @@ El objetivo del mod es que el jugador pueda encontrarlos, domesticarlos, nombrar
 - Clase principal: `TotoposMod` (constante `MODID`); configuración en `Config` (aún sin valores).
 - Si se cambia el `mod_id`, hay que cambiarlo a la vez en `gradle.properties`, `TotoposMod.MODID` y la carpeta `src/main/resources/assets/<mod_id>/`.
 - Entidad `Totopo` (`entity/`): pasiva, camina, textura `clasico`.
+- Fatiga (Hito 3) en `Totopo.tickFatigue`: sube 1/tick caminando; al máximo se cansa (`RestWhenTiredGoal` bloquea MOVE) y suena `entity.totopo.exhaust`; vuelve a moverse al llegar a 0. Valores en `Config` (sección `fatigue`). Pasos por intervalos: `tickStepSound` (cada `stepSoundInterval` ticks caminando; `playStepSound` vanilla anulado) → `entity.totopo.step` (7 variantes en `assets/totopos/sounds/totopo/`).
 - Entidad `GreenTotopo` (`green_totopo`): mismo modelo con textura `verde`, pero hostil: extiende `Creeper` (persigue, se hincha y explota cerca del jugador). Categoría MONSTER, aparece en la oscuridad en los mismos biomas con pasto.
 - Sombreros como equipo (`item/TotopoHat`, `HatItem`): van en la ranura HEAD del totopo; clic derecho para ponerlo, agachado + mano vacía para quitarlo. `client/renderer/TotopoHatLayer` copia la pose de la cabeza al modelo del sombrero.
 - Modelos fuente en `src/main/resources/totopos/modelos/*.bbmodel` (Blockbench, Modded Entity). `client/model/TotopoMeshes.java` es GENERADO: tras editar un modelo, ejecutar `python3 tools/bbmodel_to_java.py`.
