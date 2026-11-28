@@ -4,17 +4,17 @@ import java.util.List;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.totopos.funworld.entity.Totopo;
 
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Modelo del totopo. La geometría viene de totopo.bbmodel (ver {@link TotopoMeshes});
- * aquí solo va la animación.
+ * aquí solo va la animación. Lo usan el totopo y el totopo verde.
  */
-public class TotopoModel<T extends Totopo> extends EntityModel<T> {
+public class TotopoModel<T extends LivingEntity> extends EntityModel<T> {
     public final ModelPart head;
     private final ModelPart body;
     private final ModelPart legFrontRight;

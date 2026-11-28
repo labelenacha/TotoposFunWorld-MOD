@@ -16,6 +16,6 @@ public class TotopoRenderer extends MobRenderer<Totopo, TotopoModel<Totopo>> {
 
     @Override
     public ResourceLocation getTextureLocation(Totopo totopo) {
-        return totopo.getVariant().texture();
+        return Totopo.TEXTURE;
     }
 }

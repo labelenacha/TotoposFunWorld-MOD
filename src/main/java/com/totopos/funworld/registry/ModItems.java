@@ -19,6 +19,10 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> TOTOPO_SPAWN_EGG = ITEMS.registerItem("totopo_spawn_egg",
             props -> new DeferredSpawnEggItem(ModEntities.TOTOPO, 0xAABAC4, 0xD67630, props));
 
+    /** Huevo del totopo verde: verde lima con manchas azules (sus colores tie-dye). */
+    public static final DeferredItem<DeferredSpawnEggItem> GREEN_TOTOPO_SPAWN_EGG = ITEMS.registerItem("green_totopo_spawn_egg",
+            props -> new DeferredSpawnEggItem(ModEntities.GREEN_TOTOPO, 0x76CC56, 0x5492CC, props));
+
     private static final Map<TotopoHat, DeferredItem<HatItem>> HATS = new EnumMap<>(TotopoHat.class);
 
     static {

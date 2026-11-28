@@ -3,6 +3,7 @@ package com.totopos.funworld.client;
 import com.totopos.funworld.TotoposMod;
 import com.totopos.funworld.client.model.ModModelLayers;
 import com.totopos.funworld.client.model.TotopoMeshes;
+import com.totopos.funworld.client.renderer.GreenTotopoRenderer;
 import com.totopos.funworld.client.renderer.TotopoRenderer;
 import com.totopos.funworld.item.TotopoHat;
 import com.totopos.funworld.registry.ModEntities;
@@ -29,5 +30,6 @@ public class TotoposClient {
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.TOTOPO.get(), TotopoRenderer::new);
+        event.registerEntityRenderer(ModEntities.GREEN_TOTOPO.get(), GreenTotopoRenderer::new);
     }
 }

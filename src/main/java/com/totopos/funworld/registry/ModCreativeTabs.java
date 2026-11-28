@@ -21,6 +21,7 @@ public final class ModCreativeTabs {
             .icon(() -> new ItemStack(ModItems.TOTOPO_SPAWN_EGG.get()))
             .displayItems((params, output) -> {
                 output.accept(ModItems.TOTOPO_SPAWN_EGG.get());
+                output.accept(ModItems.GREEN_TOTOPO_SPAWN_EGG.get());
                 for (TotopoHat hat : TotopoHat.values()) {
                     output.accept(ModItems.hat(hat));
                 }

@@ -29,7 +29,8 @@ El objetivo del mod es que el jugador pueda encontrarlos, domesticarlos, nombrar
 - `mod_id=totopos` · `mod_name=Totopos Fun World` · paquete base `com.totopos.funworld`.
 - Clase principal: `TotoposMod` (constante `MODID`); configuración en `Config` (aún sin valores).
 - Si se cambia el `mod_id`, hay que cambiarlo a la vez en `gradle.properties`, `TotoposMod.MODID` y la carpeta `src/main/resources/assets/<mod_id>/`.
-- Entidad `Totopo` (`entity/`): pasiva, camina, variantes de cuerpo `clasico`/`verde` (solo textura, `TotopoVariant`).
+- Entidad `Totopo` (`entity/`): pasiva, camina, textura `clasico`.
+- Entidad `GreenTotopo` (`green_totopo`): mismo modelo con textura `verde`, pero hostil: extiende `Creeper` (persigue, se hincha y explota cerca del jugador). Categoría MONSTER, aparece en la oscuridad en los mismos biomas con pasto.
 - Sombreros como equipo (`item/TotopoHat`, `HatItem`): van en la ranura HEAD del totopo; clic derecho para ponerlo, agachado + mano vacía para quitarlo. `client/renderer/TotopoHatLayer` copia la pose de la cabeza al modelo del sombrero.
 - Modelos fuente en `src/main/resources/totopos/modelos/*.bbmodel` (Blockbench, Modded Entity). `client/model/TotopoMeshes.java` es GENERADO: tras editar un modelo, ejecutar `python3 tools/bbmodel_to_java.py`.
 - Spawn natural: `data/totopos/neoforge/biome_modifier/add_totopo_spawns.json` + tag `data/totopos/tags/worldgen/biome/spawns_totopo.json` (llanuras, praderas, sabanas, bosque de flores); requiere bloque de pasto (`Animal::checkAnimalSpawnRules`).
@@ -45,7 +46,8 @@ El objetivo del mod es que el jugador pueda encontrarlos, domesticarlos, nombrar
 ### Entidad `Totopo`
 
 - Mob pasivo y amistoso; nunca hostil hacia el jugador.
-- **Variantes** (las 6 de arriba) guardadas como dato sincronizado (`EntityDataAccessor`) y persistidas en NBT. Algunas llevan sombrero (vaquero, capitán, mexicano…).
+- Los sombreros (vaquero, capitán, mexicano, palomitas) son equipo, no variantes de cuerpo.
+- **Excepción:** el totopo **verde** es una entidad aparte (`GreenTotopo`) con comportamiento de creeper: explota si el jugador se acerca (decisión de diseño de la autora).
 - **Boca chueca** como rasgo visual fijo del modelo.
 
 ### Movimiento: caminar vs. jetpack

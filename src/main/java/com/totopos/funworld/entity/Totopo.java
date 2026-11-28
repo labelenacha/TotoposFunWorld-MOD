@@ -3,14 +3,12 @@ package com.totopos.funworld.entity;
 import javax.annotation.Nullable;
 
 import com.totopos.funworld.Config;
+import com.totopos.funworld.TotoposMod;
 import com.totopos.funworld.item.HatItem;
 import com.totopos.funworld.item.TotopoHat;
 import com.totopos.funworld.registry.ModItems;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
@@ -40,10 +38,11 @@ import net.minecraft.world.level.ServerLevelAccessor;
  * El totopo: triceratops pasivo y amistoso. Por ahora camina, mira a los jugadores, huye si
  * le pegan y puede llevar un sombrero en la ranura de cabeza.
  * (Jetpack, cansancio, domesticación y montura llegarán en pasos siguientes.)
+ * El totopo verde explosivo es otra entidad: {@link GreenTotopo}.
  */
 public class Totopo extends Animal {
-    private static final EntityDataAccessor<Integer> DATA_VARIANT =
-            SynchedEntityData.defineId(Totopo.class, EntityDataSerializers.INT);
+    public static final ResourceLocation TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(TotoposMod.MODID, "textures/entity/totopo/clasico.png");
 
     public Totopo(EntityType<? extends Totopo> type, Level level) {
         super(type, level);
@@ -66,40 +65,11 @@ public class Totopo extends Animal {
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
 
-    // ---------------------------------------------------------------- variante
-
-    @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_VARIANT, TotopoVariant.CLASICO.ordinal());
-    }
-
-    public TotopoVariant getVariant() {
-        return TotopoVariant.byOrdinal(this.entityData.get(DATA_VARIANT));
-    }
-
-    public void setVariant(TotopoVariant variant) {
-        this.entityData.set(DATA_VARIANT, variant.ordinal());
-    }
-
-    @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putString("Variant", this.getVariant().id());
-    }
-
-    @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        this.setVariant(TotopoVariant.byId(tag.getString("Variant")));
-    }
-
     @Override
     @Nullable
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
         RandomSource random = level.getRandom();
-        this.setVariant(randomVariant(random));
         // Los totopos salvajes a veces ya traen sombrero.
         boolean wild = spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION;
         if (wild && random.nextDouble() < Config.WILD_HAT_CHANCE.get()) {
@@ -107,21 +77,6 @@ public class Totopo extends Animal {
             this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.hat(hats[random.nextInt(hats.length)])));
         }
         return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
-    }
-
-    private static TotopoVariant randomVariant(RandomSource random) {
-        int total = 0;
-        for (TotopoVariant v : TotopoVariant.values()) {
-            total += v.weight();
-        }
-        int roll = random.nextInt(total);
-        for (TotopoVariant v : TotopoVariant.values()) {
-            roll -= v.weight();
-            if (roll < 0) {
-                return v;
-            }
-        }
-        return TotopoVariant.CLASICO;
     }
 
     // ---------------------------------------------------------------- sombreros

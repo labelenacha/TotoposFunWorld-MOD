@@ -3,6 +3,7 @@ package com.totopos.funworld.registry;
 import java.util.function.Supplier;
 
 import com.totopos.funworld.TotoposMod;
+import com.totopos.funworld.entity.GreenTotopo;
 import com.totopos.funworld.entity.Totopo;
 
 import net.minecraft.core.registries.Registries;
@@ -21,6 +22,14 @@ public final class ModEntities {
                     .eyeHeight(1.4F)
                     .clientTrackingRange(10)
                     .build("totopo"));
+
+    /** Mismo cuerpo que el totopo, pero hostil como un creeper (por eso es MONSTER). */
+    public static final Supplier<EntityType<GreenTotopo>> GREEN_TOTOPO = ENTITY_TYPES.register("green_totopo",
+            () -> EntityType.Builder.of(GreenTotopo::new, MobCategory.MONSTER)
+                    .sized(1.25F, 1.7F)
+                    .eyeHeight(1.4F)
+                    .clientTrackingRange(8)
+                    .build("green_totopo"));
 
     private ModEntities() {}
 }

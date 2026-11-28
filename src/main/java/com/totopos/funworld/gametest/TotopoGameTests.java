@@ -2,7 +2,7 @@ package com.totopos.funworld.gametest;
 
 import com.totopos.funworld.TotoposMod;
 import com.totopos.funworld.entity.Totopo;
-import com.totopos.funworld.entity.TotopoVariant;
+import com.totopos.funworld.entity.GreenTotopo;
 import com.totopos.funworld.item.TotopoHat;
 import com.totopos.funworld.registry.ModEntities;
 import com.totopos.funworld.registry.ModItems;
@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -66,17 +68,25 @@ public class TotopoGameTests {
     }
 
     @GameTest(template = "platform")
-    public static void variantAndHatAreSaved(GameTestHelper helper) {
+    public static void hatIsSaved(GameTestHelper helper) {
         Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
-        totopo.setVariant(TotopoVariant.VERDE);
         totopo.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.hat(TotopoHat.PALOMITAS)));
         CompoundTag tag = totopo.saveWithoutId(new CompoundTag());
 
         Totopo copy = ModEntities.TOTOPO.get().create(helper.getLevel());
         copy.load(tag);
-        helper.assertTrue(copy.getVariant() == TotopoVariant.VERDE, "La variante debería guardarse en NBT");
         helper.assertTrue(copy.getHat().is(ModItems.hat(TotopoHat.PALOMITAS)), "El sombrero debería guardarse en NBT");
         helper.succeed();
+    }
+
+    /** Con un jugador a menos de 3 bloques, el totopo verde se hincha y explota (como un creeper). */
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void greenTotopoExplodesWhenPlayerIsClose(GameTestHelper helper) {
+        GreenTotopo green = helper.spawn(ModEntities.GREEN_TOTOPO.get(), new BlockPos(1, 1, 1));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(helper.absoluteVec(new Vec3(3.5, 1.0, 3.5)));
+        green.setTarget(player);
+        helper.succeedWhen(() -> helper.assertTrue(!green.isAlive(), "El totopo verde todavía no ha explotado"));
     }
 
     @GameTest(template = "platform")
@@ -89,9 +99,24 @@ public class TotopoGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "platform")
+    public static void greenTotopoSpawnsAsMonsterInGrassyBiomes(GameTestHelper helper) {
+        helper.assertTrue(spawnsIn(helper, Biomes.PLAINS, MobCategory.MONSTER, ModEntities.GREEN_TOTOPO.get()),
+                "El totopo verde debería aparecer en llanuras como monstruo");
+        helper.assertTrue(!spawnsIn(helper, Biomes.DESERT, MobCategory.MONSTER, ModEntities.GREEN_TOTOPO.get()),
+                "El totopo verde no debería aparecer en el desierto");
+        helper.assertTrue(!spawnsIn(helper, Biomes.PLAINS, MobCategory.CREATURE, ModEntities.GREEN_TOTOPO.get()),
+                "El totopo verde no debería contar como animal pacífico");
+        helper.succeed();
+    }
+
     private static boolean spawnsIn(GameTestHelper helper, ResourceKey<Biome> biome) {
+        return spawnsIn(helper, biome, MobCategory.CREATURE, ModEntities.TOTOPO.get());
+    }
+
+    private static boolean spawnsIn(GameTestHelper helper, ResourceKey<Biome> biome, MobCategory category, EntityType<?> type) {
         return helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(biome).value()
-                .getMobSettings().getMobs(MobCategory.CREATURE).unwrap().stream()
-                .anyMatch(data -> data.type == ModEntities.TOTOPO.get());
+                .getMobSettings().getMobs(category).unwrap().stream()
+                .anyMatch(data -> data.type == type);
     }
 }
