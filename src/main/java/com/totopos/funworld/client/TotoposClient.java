@@ -12,6 +12,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import com.totopos.funworld.client.sound.TotopoJetpackLoopSound;
 
 /** Punto de entrada solo de cliente: modelos, renderers y teclas. */
 @Mod(value = TotoposMod.MODID, dist = Dist.CLIENT)
@@ -21,6 +23,7 @@ public class TotoposClient {
         modEventBus.addListener(TotoposClient::registerRenderers);
         modEventBus.addListener(TotopoKeyMappings::register);
         TotopoKeyMappings.installRiderControls();
+        NeoForge.EVENT_BUS.addListener(TotopoJetpackLoopSound::onEntityTick);
     }
 
     private static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {

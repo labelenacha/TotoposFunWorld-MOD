@@ -20,6 +20,19 @@ public class Config {
             .defineInRange("stepSoundInterval", 15, 1, 1200);
 
     static {
+        BUILDER.comment("\"Arefy love\": el totopo lo dice cuando está delante del jugador y ambos se miran.").push("arefyLove");
+    }
+
+    public static final ModConfigSpec.DoubleValue AREFY_LOVE_DISTANCE = BUILDER
+            .comment("Distancia máxima (bloques) entre el totopo y el jugador.")
+            .defineInRange("distance", 8.0, 1.0, 64.0);
+
+    public static final ModConfigSpec.IntValue AREFY_LOVE_COOLDOWN = BUILDER
+            .comment("Ticks mínimos entre dos \"arefy love\" del mismo totopo (se suma un extra al azar de hasta la mitad).")
+            .defineInRange("cooldown", 400, 20, 72000);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("Fatiga interna del totopo: sube al caminar; al llegar al máximo se queda quieto",
                 "hasta recuperarse del todo. El jugador no la ve.").push("fatigue");
     }

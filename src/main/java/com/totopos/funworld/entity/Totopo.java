@@ -89,6 +89,10 @@ public class Totopo extends Animal {
     private boolean wasOnGround = true;
     /** Ticks que faltan para poder volver a sonar el despegue. */
     private int takeoffSoundCooldown;
+    /** Cliente: ticks seguidos en el aire con el jetpack activo (0 en el suelo). Arranca/para el sonido en bucle. */
+    private int jetpackAirTicks;
+    /** Servidor: ticks que faltan para poder volver a decir "arefy love". */
+    private int arefyLoveCooldown;
     /** Montado: el jinete lo tiene volando (solo en el cliente que lo controla). */
     private boolean riddenFlying;
     /** Montado: tecla vertical de este tick (+1 subir, -1 bajar, 0 nada). Solo en el cliente que lo controla. */
@@ -165,9 +169,13 @@ public class Totopo extends Animal {
         if (this.level().isClientSide) {
             if (this.isJetpackActive() && !this.onGround()) {
                 this.spawnJetpackParticles();
+                this.jetpackAirTicks++;
+            } else {
+                this.jetpackAirTicks = 0;
             }
         } else if (this.isAlive()) {
             this.tickJetpack();
+            this.tickArefyLove();
             boolean walking = this.isWalking();
             this.lastX = this.getX();
             this.lastZ = this.getZ();
@@ -316,6 +324,11 @@ public class Totopo extends Animal {
         return false;
     }
 
+    /** Cliente: ticks seguidos volando con el jetpack (lo usa el sonido en bucle). */
+    public int getJetpackAirTicks() {
+        return this.jetpackAirTicks;
+    }
+
     private void setJetpackActive(boolean active) {
         this.navigation.stop();
         this.navigation = active ? this.flyingNavigation : this.groundNavigation;
@@ -386,6 +399,44 @@ public class Totopo extends Animal {
         public boolean canContinueToUse() {
             return !this.totopo.isJetpackActive() && super.canContinueToUse();
         }
+    }
+
+    // ---------------------------------------------------------------- "arefy love"
+
+    /**
+     * Servidor: si el jugador más cercano y el totopo se miran de frente (el totopo está delante del
+     * jugador y lo mira), dice "arefy love". Luego espera {@code arefyLove.cooldown} (+ azar).
+     */
+    private void tickArefyLove() {
+        if (this.arefyLoveCooldown > 0) {
+            this.arefyLoveCooldown--;
+            return;
+        }
+        if (this.tickCount % 5 != 0 || this.tired || this.isVehicle()) {
+            return;
+        }
+        Player player = this.level().getNearestPlayer(this, Config.AREFY_LOVE_DISTANCE.get());
+        if (player == null || player.isSpectator() || !this.hasLineOfSight(player)) {
+            return;
+        }
+        if (isFacingEachOther(this.getEyePosition(), this.getViewVector(1.0F),
+                player.getEyePosition(), player.getViewVector(1.0F))) {
+            this.playSound(ModSounds.TOTOPO_AREFY_LOVE.get(), 1.0F, 0.95F + this.random.nextFloat() * 0.1F);
+            int cooldown = Config.AREFY_LOVE_COOLDOWN.get();
+            this.arefyLoveCooldown = cooldown + this.random.nextInt(cooldown / 2 + 1);
+        }
+    }
+
+    /** El totopo mira al jugador (±25°) y está delante de él, dentro de su vista (±35°). */
+    public static boolean isFacingEachOther(Vec3 totopoEye, Vec3 totopoLook, Vec3 playerEye, Vec3 playerLook) {
+        Vec3 toPlayer = playerEye.subtract(totopoEye);
+        if (toPlayer.lengthSqr() < 1.0E-6) {
+            return false;
+        }
+        toPlayer = toPlayer.normalize();
+        boolean totopoLooksAtPlayer = totopoLook.normalize().dot(toPlayer) > Math.cos(Math.toRadians(25.0));
+        boolean inFrontOfPlayer = playerLook.normalize().dot(toPlayer.scale(-1.0)) > Math.cos(Math.toRadians(35.0));
+        return totopoLooksAtPlayer && inFrontOfPlayer;
     }
 
     // ---------------------------------------------------------------- guardado

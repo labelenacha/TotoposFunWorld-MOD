@@ -25,13 +25,15 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 
 ### Caminar vs. jetpack
 - ✅ Cada totopo tiene un **indicador de fatiga** interno que el jugador no ve. Caminar lo llena. Cuando llega al máximo, el totopo **jadea** y se queda quieto hasta recuperarse del todo.
-- ✅ Sus **pasos** suenan al caminar.
-- ✅ **Jetpack de Create Jetpack**: clic derecho con un jetpack (normal o de netherite) sobre un totopo para ponérselo en la espalda; agachado + mano vacía se lo quita (primero el sombrero, si lleva). Mientras al tanque le quede **aire a presión** el totopo prefiere **volar**: pasea por el aire, se posa de vez en cuando y suelta aire por las toberas. Cada vez que **despega** suena el arranque del jetpack. Volar no lo cansa, gasta 1 de aire por segundo en el aire (configurable) y con el jetpack puesto no se hace daño al caer. Sin aire vuelve a caminar. El tanque se recarga como cualquier tanque de Create (colocándolo y dándole rotación).
+- ✅ Sus **pasos** suenan al caminar (15 variantes al azar, para que no se repita siempre la misma).
+- ✅ Si el totopo está **delante de ti y te mira**, te dice **"arefy love"** (2 variantes; espera unos 20 s antes de repetirlo).
+- ✅ **Jetpack de Create Jetpack**: clic derecho con un jetpack (normal o de netherite) sobre un totopo para ponérselo en la espalda; agachado + mano vacía se lo quita (primero el sombrero, si lleva). Mientras al tanque le quede **aire a presión** el totopo prefiere **volar**: pasea por el aire, se posa de vez en cuando y suelta aire por las toberas. Cada vez que **despega** suena el arranque del jetpack y, ya en el aire, un **zumbido en bucle** (con fundidos suaves) hasta que aterriza. Volar no lo cansa, gasta 1 de aire por segundo en el aire (configurable) y con el jetpack puesto no se hace daño al caer. Sin aire vuelve a caminar. El tanque se recarga como cualquier tanque de Create (colocándolo y dándole rotación).
 
 ### Salvajes y domesticados
 - ✅ Los totopos **salvajes** aparecen solos en el mundo, en grupos de 2 a 4, sobre el pasto de llanuras, praderas, sabanas y bosques de flores.
-- Se **domestican y se nombran** con una **etiqueta de nombre (Name Tag)**.
-- Un totopo domesticado **sigue a su dueño**, puede **sentarse** y **no desaparece** con el tiempo.
+- Se **domestican dándoles un diamante**.
+- Un totopo domesticado tiene dos modos: **seguir** a su dueño (shift + clic derecho) o **autónomo** (clic derecho), en el que anda por su cuenta sin dejar de ser tuyo.
+- Si alguien te ataca, tu totopo te defiende con un **placaje astral**.
 
 ### Montar y volar
 - ✅ Haz **clic derecho con la mano vacía** sobre un totopo para montarlo (agachado para bajarte). Por ahora se deja montar cualquier totopo; cuando exista la domesticación será solo el tuyo.
@@ -39,8 +41,10 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 - ✅ Si lleva **jetpack con aire**, la **barra espaciadora** despega y sube, la tecla **X** baja (se cambia en *Opciones → Controles → Totopos*) y sin tocar nada se queda **flotando**. Al tocar el suelo vuelve a caminar. Sin jetpack, la barra espaciadora es un salto normal.
 - ✅ Con el jetpack puesto no hay **daño por caída**. Funciona también en servidores sin `allow-flight`.
 
-### Energía astral *(ideas a futuro)*
-- Curar o dar efectos positivos a los jugadores cercanos, partículas astrales e interacciones especiales.
+### Energía astral
+- **Sanación astral**: cada totopo guarda hasta **4 sanaciones**, cada una cura **1 corazón** al jugador, y la reserva se recarga cada **10 minutos**.
+- **El mundo astral**: una dimensión nueva, a la que se entra por un **portal**, donde los totopos viven felices en el plano astral.
+- Más ideas a futuro: efectos positivos para los jugadores cercanos, partículas astrales e interacciones especiales.
 
 ---
 
@@ -129,6 +133,20 @@ Marca cada hito con `[x]` cuando esté conseguido.
   - [x] Partículas de aire de Create en las toberas.
   - [x] Sonido de despegue: `totopo_jetpak_start.mp3` → `jetpack_takeoff.ogg` (sin el silencio inicial), con espera para no repetirse (`takeoffSoundCooldown`).
   - [x] Pruebas automáticas del jetpack (18 pruebas en total).
+- [ ] **Hito 6 — Domesticación con diamante y modo seguir**
+  - [ ] Clic derecho con un **diamante** sobre un totopo salvaje lo **domestica** y queda ligado a ese jugador (su dueño).
+  - [ ] Ya domesticado, **shift + clic derecho** activa el **modo seguir** (*follow*): el totopo va detrás de su dueño.
+  - [ ] Otro **clic derecho** lo pasa al **modo autónomo**: deja de seguirlo y anda por su cuenta, pero **sigue domesticado**.
+- [ ] **Hito 7 — Placaje astral**
+  - [ ] Nuevo ataque de los totopos contra los enemigos: el **placaje astral**.
+  - [ ] Si alguien **ataca a su dueño**, el totopo lo defiende embistiendo al atacante con un placaje astral.
+- [ ] **Hito 8 — Sanación astral**
+  - [ ] Cada totopo tiene una reserva de **4 sanaciones astrales**.
+  - [ ] Cada sanación **cura 1 corazón** del jugador.
+  - [ ] La reserva se **recarga cada 10 minutos**.
+- [ ] **Hito 9 — El mundo astral**
+  - [ ] Nueva **dimensión**: el mundo de los totopos, donde viven felices en el plano astral.
+  - [ ] Se llega a ella por un **portal**.
 
 ### Más adelante
 
@@ -136,8 +154,11 @@ Marca cada hito con `[x]` cuando esté conseguido.
 - [x] Sombreros (vaquero, mexicano, capitán, palomitas)
 - [x] Totopo verde explosivo
 - [x] Spawn natural de totopos salvajes
-- [ ] Domesticación y nombre con Name Tag; seguir al dueño, sentarse
+- [ ] Domesticación con diamante; modos seguir y autónomo (Hito 6)
 - [ ] Montar y controlar el vuelo
+- [ ] Placaje astral (Hito 7)
+- [ ] Sanación astral (Hito 8)
+- [ ] Mundo astral con portal (Hito 9)
 - [ ] Energía astral (efectos y partículas)
 
 ---

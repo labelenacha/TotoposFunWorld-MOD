@@ -273,6 +273,22 @@ public class TotopoGameTests {
         helper.succeed();
     }
 
+    // ---------------------------------------------------------------- "arefy love"
+
+    @GameTest(template = "platform")
+    public static void arefyLoveNeedsBothLookingAtEachOther(GameTestHelper helper) {
+        Vec3 totopo = new Vec3(0, 1.4, 0);
+        Vec3 player = new Vec3(0, 1.6, 4);          // jugador 4 bloques al sur
+        Vec3 south = new Vec3(0, 0, 1);
+        Vec3 north = new Vec3(0, 0, -1);
+        Vec3 east = new Vec3(1, 0, 0);
+        helper.assertTrue(Totopo.isFacingEachOther(totopo, south, player, north), "Se miran de frente: debería sonar");
+        helper.assertTrue(!Totopo.isFacingEachOther(totopo, east, player, north), "El totopo mira a otro lado: no suena");
+        helper.assertTrue(!Totopo.isFacingEachOther(totopo, south, player, south), "El jugador le da la espalda: no suena");
+        helper.assertTrue(!Totopo.isFacingEachOther(totopo, north, player, north), "El totopo le da la espalda: no suena");
+        helper.succeed();
+    }
+
     // ---------------------------------------------------------------- montar
 
     @GameTest(template = "platform")

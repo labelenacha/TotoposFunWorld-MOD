@@ -8,7 +8,15 @@
       "totopos:totopo/step4",
       "totopos:totopo/step5",
       "totopos:totopo/step6",
-      "totopos:totopo/step7"
+      "totopos:totopo/step7",
+      "totopos:totopo/step8",
+      "totopos:totopo/step9",
+      "totopos:totopo/step10",
+      "totopos:totopo/step11",
+      "totopos:totopo/step12",
+      "totopos:totopo/step13",
+      "totopos:totopo/step14",
+      "totopos:totopo/step15"
     ]
   },
   "entity.totopo.exhaust": {
@@ -21,6 +29,19 @@
     "subtitle": "subtitles.totopos.entity.totopo.jetpack_takeoff",
     "sounds": [
       "totopos:totopo/jetpack_takeoff"
+    ]
+  },
+  "entity.totopo.jetpack_loop": {
+    "subtitle": "subtitles.totopos.entity.totopo.jetpack_loop",
+    "sounds": [
+      "totopos:totopo/jetpack_loop"
+    ]
+  },
+  "entity.totopo.arefy_love": {
+    "subtitle": "subtitles.totopos.entity.totopo.arefy_love",
+    "sounds": [
+      "totopos:totopo/arefy_love1",
+      "totopos:totopo/arefy_love2"
     ]
   }
 }
