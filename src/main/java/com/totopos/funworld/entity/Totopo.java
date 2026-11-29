@@ -48,6 +48,15 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Ghast;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
@@ -72,6 +81,9 @@ import net.neoforged.neoforge.event.EventHooks;
  * Solo su dueño lo monta (clic derecho con la mano vacía estando en modo autónomo): en el suelo
  * camina (y se cansa); con jetpack, salto = despegar/subir, la tecla de bajar = bajar y sin tocar
  * nada se queda flotando. Sombrero y jetpack se quitan con tijeras.
+ * Placaje astral ({@link AstralTackleGoal}): carga quieto y se desliza contra enemigos activos (monstruos
+ * que persiguen a alguien) y contra quien le pegue; domesticado, además defiende a su dueño y ataca a lo
+ * que su dueño ataque. Nunca ataca a jugadores.
  * El totopo verde explosivo es otra entidad: {@link GreenTotopo}.
  */
 public class Totopo extends TamableAnimal {
@@ -112,6 +124,8 @@ public class Totopo extends TamableAnimal {
     private double lastZ = Double.NaN;
     /** Ticks que faltan para la siguiente pisada mientras camina (0 = suena en cuanto camine). */
     private int stepSoundCooldown;
+    /** Placaje astral (se guarda para poder consultar su fase en las pruebas). */
+    private AstralTackleGoal tackleGoal;
 
     public Totopo(EntityType<? extends Totopo> type, Level level) {
         super(type, level);
@@ -150,7 +164,11 @@ public class Totopo extends TamableAnimal {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         // Cansado no se mueve, ni siquiera para huir (sí puede mirar alrededor y flotar).
         this.goalSelector.addGoal(1, new RestWhenTiredGoal(this));
-        this.goalSelector.addGoal(2, new PanicGoal(this, 1.4));
+        // Placaje astral contra su objetivo (lo eligen los objetivos de targetSelector de abajo).
+        this.tackleGoal = new AstralTackleGoal(this);
+        this.goalSelector.addGoal(2, this.tackleGoal);
+        // Huye si le pega algo a lo que no va a placar (p. ej. un jugador).
+        this.goalSelector.addGoal(3, new PanicGoal(this, 1.4));
         // Domesticado en modo seguir: va detrás de su dueño (caminando o volando).
         this.goalSelector.addGoal(4, new FollowOwnerWhenFollowingGoal(this));
         // Con jetpack activo pasea volando; si no, caminando.
@@ -158,6 +176,15 @@ public class Totopo extends TamableAnimal {
         this.goalSelector.addGoal(5, new WalkWanderGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+
+        // Domesticado: defiende a su dueño y ataca a lo que su dueño ataca.
+        this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+        // Responde a quien le pegue, salvo jugadores.
+        this.targetSelector.addGoal(3, new HurtByTargetGoal(this, Player.class));
+        // Enemigos activos: monstruos que están persiguiendo a alguien.
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false,
+                e -> e instanceof Enemy && ((Mob) e).getTarget() != null));
     }
 
     @Override
@@ -301,6 +328,9 @@ public class Totopo extends TamableAnimal {
         if (this.isVehicle()) {
             // Montado manda el jinete: que la IA no lo lleve a ningún lado ni le quite la gravedad.
             this.navigation.stop();
+            if (this.getTarget() != null) {
+                this.setTarget(null);
+            }
             if (this.isNoGravity()) {
                 this.setNoGravity(false);
             }
@@ -450,6 +480,62 @@ public class Totopo extends TamableAnimal {
         boolean totopoLooksAtPlayer = totopoLook.normalize().dot(toPlayer) > Math.cos(Math.toRadians(25.0));
         boolean inFrontOfPlayer = playerLook.normalize().dot(toPlayer.scale(-1.0)) > Math.cos(Math.toRadians(35.0));
         return totopoLooksAtPlayer && inFrontOfPlayer;
+    }
+
+    // ---------------------------------------------------------------- placaje astral
+
+    /**
+     * Puede ser objetivo del placaje: está vivo y no es un jugador (nunca ataca jugadores), otro totopo,
+     * su dueño ni algo de su dueño; tampoco creepers (ni totopos verdes: explotarían), ghasts ni soportes
+     * de armadura.
+     */
+    public boolean isValidTackleTarget(LivingEntity target) {
+        if (target == this || !target.isAlive() || target instanceof Player || target instanceof Totopo
+                || target instanceof Creeper || target instanceof Ghast || target instanceof ArmorStand) {
+            return false;
+        }
+        if (this.isTame()) {
+            LivingEntity owner = this.getOwner();
+            if (target == owner) {
+                return false;
+            }
+            if (target instanceof TamableAnimal pet && pet.isTame() && this.getOwnerUUID() != null
+                    && this.getOwnerUUID().equals(pet.getOwnerUUID())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Tampoco la IA vanilla (p. ej. los objetivos de dueño) puede apuntarle a un objetivo no válido. */
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        super.setTarget(target != null && !this.isValidTackleTarget(target) ? null : target);
+    }
+
+    @Override
+    public boolean wantsToAttack(LivingEntity target, LivingEntity owner) {
+        return this.isValidTackleTarget(target);
+    }
+
+    /** El placaje lo alcanzó: daño {@code astralTackle.damage} y empujón en la dirección del deslizamiento. */
+    void tackleHit(LivingEntity target, Vec3 direction) {
+        DamageSource source = this.damageSources().mobAttack(this);
+        if (target.hurt(source, Config.TACKLE_DAMAGE.get().floatValue())) {
+            double knockback = Config.TACKLE_KNOCKBACK.get();
+            if (knockback > 0.0 && direction.horizontalDistanceSqr() > 1.0E-6) {
+                target.knockback(knockback, -direction.x, -direction.z);
+            }
+            this.setLastHurtMob(target);
+            if (this.level() instanceof ServerLevel serverLevel) {
+                EnchantmentHelper.doPostAttackEffects(serverLevel, target, source);
+            }
+        }
+    }
+
+    /** Fase del placaje astral (APPROACH también cuando no está atacando). */
+    public AstralTackleGoal.Phase getTacklePhase() {
+        return this.tackleGoal.getPhase();
     }
 
     // ---------------------------------------------------------------- guardado

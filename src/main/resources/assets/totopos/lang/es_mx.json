@@ -14,6 +14,8 @@
   "subtitles.totopos.entity.totopo.jetpack_takeoff": "Despega el jetpack del totopo",
   "subtitles.totopos.entity.totopo.jetpack_loop": "Zumba el jetpack del totopo",
   "subtitles.totopos.entity.totopo.arefy_love": "Totopo: ¡arefy love!",
+  "subtitles.totopos.entity.totopo.charge": "Totopo carga energía astral",
+  "subtitles.totopos.entity.totopo.attack": "Placaje de totopo",
   "key.categories.totopos": "Totopos",
   "key.totopos.descend": "Bajar volando (montado en totopo)",
   "entity.totopos.totopo.tamed": "¡%s ahora es tuyo!",

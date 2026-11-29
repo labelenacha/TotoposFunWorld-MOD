@@ -2,6 +2,7 @@ package com.totopos.funworld.gametest;
 
 import com.totopos.funworld.Config;
 import com.totopos.funworld.TotoposMod;
+import com.totopos.funworld.entity.AstralTackleGoal;
 import com.totopos.funworld.entity.Totopo;
 import com.totopos.funworld.entity.GreenTotopo;
 import com.totopos.funworld.item.TotopoHat;
@@ -22,6 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -247,7 +249,11 @@ public class TotopoGameTests {
         totopo.setItemSlot(EquipmentSlot.CHEST, jetpack(100));
         // Le pedimos volar hacia un punto en el aire (sin destino se posaría en el suelo).
         Vec3 sky = helper.absoluteVec(new Vec3(2.5, 6.0, 2.5));
-        helper.onEachTick(() -> totopo.getMoveControl().setWantedPosition(sky.x, sky.y, sky.z, 1.0));
+        helper.onEachTick(() -> {
+            if (totopo.isJetpackActive() && totopo.getNavigation().isDone()) {
+                totopo.getNavigation().moveTo(sky.x, sky.y, sky.z, 1.0);
+            }
+        });
         helper.succeedWhen(() -> helper.assertTrue(BacktankUtil.getAir(totopo.getJetpack()) < 100,
                 "Volando debería gastar aire (aire=" + BacktankUtil.getAir(totopo.getJetpack())
                         + ", activo=" + totopo.isJetpackActive() + ", suelo=" + totopo.onGround()
@@ -470,6 +476,46 @@ public class TotopoGameTests {
         helper.assertTrue(!spawnsIn(helper, Biomes.PLAINS, MobCategory.CREATURE, ModEntities.GREEN_TOTOPO.get()),
                 "El totopo verde no debería contar como animal pacífico");
         helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- placaje astral
+
+    @GameTest(template = "platform")
+    public static void tackleNeverTargetsPlayersCreepersOrTotopos(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.assertTrue(!totopo.isValidTackleTarget(player), "Nunca debería atacar a un jugador");
+        helper.assertTrue(!totopo.isValidTackleTarget(helper.spawn(EntityType.CREEPER, 0, 1, 0)), "Ni a un creeper");
+        helper.assertTrue(!totopo.isValidTackleTarget(helper.spawn(ModEntities.GREEN_TOTOPO.get(), 4, 1, 0)), "Ni a un totopo verde");
+        helper.assertTrue(!totopo.isValidTackleTarget(helper.spawn(ModEntities.TOTOPO.get(), 0, 1, 4)), "Ni a otro totopo");
+        helper.assertTrue(totopo.isValidTackleTarget(helper.spawn(EntityType.ZOMBIE, 4, 1, 4)), "A un zombi sí");
+
+        totopo.setTarget(player);
+        helper.assertTrue(totopo.getTarget() == null, "setTarget debería rechazar a un jugador");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform", timeoutTicks = 100)
+    public static void tackleChargesInPlaceThenHitsTheEnemy(GameTestHelper helper) {
+        // y = 2: el marco de pruebas coloca la plataforma una casilla más arriba (su piedra queda en y = 1).
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), new BlockPos(0, 2, 2));
+        // Vindicador sin IA: no se mueve ni se quema con el sol (así solo le baja la vida el placaje).
+        Mob enemy = helper.spawn(EntityType.VINDICATOR, new BlockPos(4, 2, 2));
+        enemy.setNoAi(true);
+        float fullHealth = enemy.getHealth();
+        totopo.setTarget(enemy);
+        Vec3 start = totopo.position();
+
+        helper.startSequence()
+                .thenExecuteAfter(Config.TACKLE_WIND_UP_TICKS.get() / 2, () -> {
+                    helper.assertTrue(totopo.getTacklePhase() == AstralTackleGoal.Phase.WIND_UP,
+                            "A mitad de la carga debería estar cargando, no " + totopo.getTacklePhase());
+                    helper.assertTrue(totopo.position().subtract(start).horizontalDistance() < 0.1,
+                            "Mientras carga debería quedarse en su sitio");
+                    helper.assertTrue(enemy.getHealth() == fullHealth, "Aún no debería haberle hecho daño");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(enemy.getHealth() < fullHealth, "El placaje debería hacerle daño"))
+                .thenSucceed();
     }
 
     private static boolean spawnsIn(GameTestHelper helper, ResourceKey<Biome> biome) {

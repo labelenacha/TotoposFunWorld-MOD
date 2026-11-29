@@ -8,7 +8,7 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 
 ![Los seis totopos](src/main/resources/totopos/pixelart/totopos_spritesheet.png)
 
-> ⚠️ **En desarrollo.** Ya puedes encontrar totopos en el mundo, domesticarlos con un diamante, ponerles sombreros y jetpack, montarlos y huir del totopo verde. Más abajo están el diseño y los hitos.
+> ⚠️ **En desarrollo.** Ya puedes encontrar totopos en el mundo, domesticarlos con un diamante, ponerles sombreros y jetpack, montarlos, verlos defenderte con su placaje astral y huir del totopo verde. Más abajo están el diseño y los hitos.
 
 ---
 
@@ -35,7 +35,7 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 - ✅ Un totopo domesticado tiene dos modos: **seguir** a su dueño (shift + clic derecho con la mano vacía) o **autónomo** (clic derecho con la mano vacía), en el que anda por su cuenta sin dejar de ser tuyo. Empieza en autónomo. Un aviso en pantalla te dice el modo.
 - ✅ En modo seguir va detrás de ti caminando o, si lleva jetpack con aire, **volando**; si se queda a más de 12 bloques, aparece a tu lado. Cansado se para a descansar y luego te alcanza.
 - ✅ Solo su dueño le da órdenes, lo monta y le cambia el sombrero o el jetpack.
-- Si alguien te ataca, tu totopo te defiende con un **placaje astral**.
+- ✅ Si alguien te ataca, tu totopo te defiende con un **placaje astral**: carga quieto un segundo (flotando si vuela) y se desliza a toda velocidad contra el enemigo. También ataca a lo que tú ataques y, aunque sea salvaje, a los monstruos que persiguen a alguien y a quien le pegue. Nunca ataca a jugadores ni a creepers.
 
 ### Montar y volar
 - ✅ Haz **clic derecho con la mano vacía** sobre **tu** totopo en modo autónomo para montarlo (agachado para bajarte). Si estaba en modo seguir, el primer clic lo pasa a autónomo y el segundo lo monta. Los salvajes y los de otros jugadores no se dejan montar.
@@ -141,9 +141,9 @@ Marca cada hito con `[x]` cuando esté conseguido.
   - [x] Otro **clic derecho** lo pasa al **modo autónomo**: deja de seguirlo y anda por su cuenta, pero **sigue domesticado**.
   - [x] Para no chocar con los controles anteriores: solo el dueño monta al totopo (clic derecho en modo autónomo) y el sombrero y el jetpack se quitan con **tijeras**.
   - [x] Se guarda al salir del mundo. Pruebas automáticas (29 en total).
-- [ ] **Hito 7 — Placaje astral**
-  - [ ] Nuevo ataque de los totopos contra los enemigos: el **placaje astral**.
-  - [ ] Si alguien **ataca a su dueño**, el totopo lo defiende embistiendo al atacante con un placaje astral.
+- [x] **Hito 7 — Placaje astral**
+  - [x] Nuevo ataque de los totopos contra los enemigos: el **placaje astral**.
+  - [x] Si alguien **ataca a su dueño**, el totopo lo defiende embistiendo al atacante con un placaje astral.
 - [ ] **Hito 8 — Sanación astral**
   - [ ] Cada totopo tiene una reserva de **4 sanaciones astrales**.
   - [ ] Cada sanación **cura 1 corazón** del jugador.

@@ -43,5 +43,17 @@
       "totopos:totopo/arefy_love1",
       "totopos:totopo/arefy_love2"
     ]
+  },
+  "entity.totopo.charge": {
+    "subtitle": "subtitles.totopos.entity.totopo.charge",
+    "sounds": [
+      "totopos:totopo/charge"
+    ]
+  },
+  "entity.totopo.attack": {
+    "subtitle": "subtitles.totopos.entity.totopo.attack",
+    "sounds": [
+      "totopos:totopo/attack"
+    ]
   }
 }

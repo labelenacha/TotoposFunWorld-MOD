@@ -104,6 +104,45 @@ public class Config {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Placaje astral: el totopo carga quieto en su sitio y luego se desliza contra el enemigo.",
+                "Ataca a monstruos que persiguen a alguien y a quien le pegue (nunca a jugadores);",
+                "domesticado, defiende a su dueño y ataca a lo que su dueño ataque.").push("astralTackle");
+    }
+
+    public static final ModConfigSpec.DoubleValue TACKLE_START_DISTANCE = BUILDER
+            .comment("Distancia (bloques) al enemigo a la que deja de acercarse y empieza a cargar.")
+            .defineInRange("startDistance", 7.0, 1.0, 32.0);
+
+    public static final ModConfigSpec.DoubleValue TACKLE_APPROACH_SPEED = BUILDER
+            .comment("Multiplicador de velocidad al acercarse al enemigo (caminando o volando).")
+            .defineInRange("approachSpeed", 1.2, 0.1, 5.0);
+
+    public static final ModConfigSpec.IntValue TACKLE_WIND_UP_TICKS = BUILDER
+            .comment("Ticks que carga quieto antes de deslizarse (el sonido de carga dura ~24 ticks).")
+            .defineInRange("windUpTicks", 24, 1, 200);
+
+    public static final ModConfigSpec.DoubleValue TACKLE_DASH_SPEED = BUILDER
+            .comment("Velocidad del deslizamiento (bloques/tick).")
+            .defineInRange("dashSpeed", 1.1, 0.1, 4.0);
+
+    public static final ModConfigSpec.IntValue TACKLE_MAX_DASH_TICKS = BUILDER
+            .comment("Ticks máximos de deslizamiento; si no lo alcanza en ese tiempo, falla.")
+            .defineInRange("maxDashTicks", 12, 1, 100);
+
+    public static final ModConfigSpec.DoubleValue TACKLE_DAMAGE = BUILDER
+            .comment("Daño del placaje (2 = un corazón).")
+            .defineInRange("damage", 6.0, 0.0, 100.0);
+
+    public static final ModConfigSpec.DoubleValue TACKLE_KNOCKBACK = BUILDER
+            .comment("Fuerza del empujón al enemigo (0 = sin empujón).")
+            .defineInRange("knockback", 0.8, 0.0, 5.0);
+
+    public static final ModConfigSpec.IntValue TACKLE_RECOVER_TICKS = BUILDER
+            .comment("Ticks que se queda quieto tras el placaje antes de volver a atacar.")
+            .defineInRange("recoverTicks", 30, 0, 1200);
+
+    static {
+        BUILDER.pop();
     }
 
     static final ModConfigSpec SPEC = BUILDER.build();

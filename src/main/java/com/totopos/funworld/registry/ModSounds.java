@@ -24,6 +24,10 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> TOTOPO_JETPACK_LOOP = register("entity.totopo.jetpack_loop");
     /** "Arefy love": cuando el totopo y el jugador se miran de frente (2 variantes). */
     public static final Supplier<SoundEvent> TOTOPO_AREFY_LOVE = register("entity.totopo.arefy_love");
+    /** Carga del placaje astral (totopo_charge.mp3, sin el silencio inicial). */
+    public static final Supplier<SoundEvent> TOTOPO_CHARGE = register("entity.totopo.charge");
+    /** Placaje astral al deslizarse (totopo_attack.mp3, sin silencios al principio y al final). */
+    public static final Supplier<SoundEvent> TOTOPO_ATTACK = register("entity.totopo.attack");
 
     private static Supplier<SoundEvent> register(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(TotoposMod.MODID, name);
