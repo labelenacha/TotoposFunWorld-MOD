@@ -29,6 +29,9 @@ public final class ModSounds {
     /** Placaje astral al deslizarse (totopo_attack.mp3, sin silencios al principio y al final). */
     public static final Supplier<SoundEvent> TOTOPO_ATTACK = register("entity.totopo.attack");
 
+    /** La canción del totopo mic: cover de "Vuelvo" (cover_vuelvo.mp3), en streaming y mono para oírse desde el micrófono. */
+    public static final Supplier<SoundEvent> COVER_VUELVO = register("music.cover_vuelvo");
+
     private static Supplier<SoundEvent> register(String name) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(TotoposMod.MODID, name);
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));

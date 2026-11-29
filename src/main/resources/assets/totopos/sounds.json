@@ -55,5 +55,15 @@
     "sounds": [
       "totopos:totopo/attack"
     ]
+  },
+  "music.cover_vuelvo": {
+    "subtitle": "subtitles.totopos.music.cover_vuelvo",
+    "sounds": [
+      {
+        "name": "totopos:music/cover_vuelvo",
+        "stream": true,
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

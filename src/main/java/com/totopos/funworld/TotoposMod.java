@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 import com.totopos.funworld.entity.GreenTotopo;
 import com.totopos.funworld.entity.Totopo;
+import com.totopos.funworld.registry.ModBlocks;
 import com.totopos.funworld.registry.ModCreativeTabs;
 import com.totopos.funworld.registry.ModEntities;
 import com.totopos.funworld.registry.ModItems;
@@ -35,6 +36,8 @@ public class TotoposMod {
 
     public TotoposMod(IEventBus modEventBus, ModContainer modContainer) {
         ModEntities.ENTITY_TYPES.register(modEventBus);
+        ModBlocks.BLOCKS.register(modEventBus);
+        ModBlocks.BLOCK_ENTITIES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
         ModSounds.SOUND_EVENTS.register(modEventBus);

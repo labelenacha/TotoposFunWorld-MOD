@@ -25,6 +25,7 @@ public final class ModCreativeTabs {
                 for (TotopoHat hat : TotopoHat.values()) {
                     output.accept(ModItems.hat(hat));
                 }
+                output.accept(ModItems.TOTOPO_MIC.get());
             })
             .build());
 

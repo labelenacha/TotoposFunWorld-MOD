@@ -1,6 +1,7 @@
 package com.totopos.funworld.entity;
 
 import java.util.EnumSet;
+import java.util.Optional;
 
 import javax.annotation.Nullable;
 
@@ -96,6 +97,12 @@ public class Totopo extends TamableAnimal {
     /** Domesticado y en modo seguir (si no, modo autónomo). */
     private static final EntityDataAccessor<Boolean> DATA_FOLLOWING =
             SynchedEntityData.defineId(Totopo.class, EntityDataSerializers.BOOLEAN);
+    /** Totopo mic al que va, en el que canta o alrededor del que baila. Sincronizado para la animación del baile. */
+    private static final EntityDataAccessor<Optional<BlockPos>> DATA_MIC_POS =
+            SynchedEntityData.defineId(Totopo.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    /** Qué hace en el micrófono ({@link MicRole}). */
+    private static final EntityDataAccessor<Byte> DATA_MIC_ROLE =
+            SynchedEntityData.defineId(Totopo.class, EntityDataSerializers.BYTE);
 
     // Navegación y control de movimiento para cada modo; se intercambian al encender/apagar el jetpack.
     private final PathNavigation groundNavigation;
@@ -162,6 +169,8 @@ public class Totopo extends TamableAnimal {
         super.defineSynchedData(builder);
         builder.define(DATA_JETPACK_ACTIVE, false);
         builder.define(DATA_FOLLOWING, false);
+        builder.define(DATA_MIC_POS, Optional.empty());
+        builder.define(DATA_MIC_ROLE, (byte) 0);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -181,13 +190,16 @@ public class Totopo extends TamableAnimal {
         this.goalSelector.addGoal(2, this.tackleGoal);
         // Huye si le pega algo a lo que no va a placar (p. ej. un jugador).
         this.goalSelector.addGoal(3, new PanicGoal(this, 1.4));
+        // Totopo mic: domesticado y triste va a cantar; si alguien canta cerca, va a bailar al corro.
+        this.goalSelector.addGoal(4, new SingAtMicGoal(this));
+        this.goalSelector.addGoal(4, new DanceAtMicGoal(this));
         // Domesticado en modo seguir: va detrás de su dueño (caminando o volando).
-        this.goalSelector.addGoal(4, new FollowOwnerWhenFollowingGoal(this));
+        this.goalSelector.addGoal(5, new FollowOwnerWhenFollowingGoal(this));
         // Con jetpack activo pasea volando; si no, caminando.
-        this.goalSelector.addGoal(5, new JetpackWanderGoal(this));
-        this.goalSelector.addGoal(5, new WalkWanderGoal(this));
-        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
-        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(6, new JetpackWanderGoal(this));
+        this.goalSelector.addGoal(6, new WalkWanderGoal(this));
+        this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
+        this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
         // Domesticado: defiende a su dueño y ataca a lo que su dueño ataca.
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
@@ -385,6 +397,59 @@ public class Totopo extends TamableAnimal {
     /** Vanilla pondría un sonido en cada pisada; las del totopo van por intervalos (tickStepSound). */
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
+    }
+
+    // ---------------------------------------------------------------- totopo mic
+
+    /** Qué hace en el totopo mic: nada (o va de camino), cantar o bailar en su hueco del corro. */
+    public enum MicRole { NONE, SINGING, DANCING }
+
+    /** Totopo mic al que va, en el que canta o alrededor del que baila (null si ninguno). Cliente y servidor. */
+    @Nullable
+    public BlockPos getMicPos() {
+        return this.entityData.get(DATA_MIC_POS).orElse(null);
+    }
+
+    public MicRole getMicRole() {
+        return MicRole.values()[this.entityData.get(DATA_MIC_ROLE)];
+    }
+
+    public void setMic(@Nullable BlockPos pos, MicRole role) {
+        this.entityData.set(DATA_MIC_POS, Optional.ofNullable(pos));
+        this.entityData.set(DATA_MIC_ROLE, (byte) (pos == null ? MicRole.NONE : role).ordinal());
+    }
+
+    /** Puede ir al micrófono (a cantar o a bailar): no lo montan, no está cansado ni peleando. */
+    public boolean canGoToMic() {
+        return this.isAlive() && !this.isVehicle() && !this.isPassenger() && !this.isTired()
+                && this.getTarget() == null && !this.isBaby();
+    }
+
+    /** Gira cuerpo, cabeza y mirada hacia {@code target} de golpe (para quedarse de frente al cantar o bailar). */
+    public void faceTowards(Vec3 target) {
+        double dx = target.x - this.getX();
+        double dz = target.z - this.getZ();
+        if (dx * dx + dz * dz < 1.0E-4) {
+            return;
+        }
+        float yaw = (float) (Math.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+        this.setYRot(yaw);
+        this.yRotO = yaw;
+        this.yBodyRot = yaw;
+        this.yHeadRot = yaw;
+    }
+
+    /**
+     * Va hacia {@code spot}: de cerca ({@code direct}) en línea recta con el control de movimiento (el
+     * pathfinding solo llega al centro del bloque); de lejos, con la navegación, recalculando si {@code recalc}.
+     */
+    void walkTowards(Vec3 spot, boolean direct, boolean recalc) {
+        if (direct) {
+            this.getNavigation().stop();
+            this.getMoveControl().setWantedPosition(spot.x, spot.y, spot.z, 1.0);
+        } else if (recalc) {
+            this.getNavigation().moveTo(spot.x, spot.y, spot.z, 1.0);
+        }
     }
 
     // ---------------------------------------------------------------- jetpack

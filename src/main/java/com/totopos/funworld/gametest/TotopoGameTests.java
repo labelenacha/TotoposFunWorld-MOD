@@ -8,11 +8,20 @@ import com.totopos.funworld.entity.GreenTotopo;
 import com.totopos.funworld.item.TotopoHat;
 import com.totopos.funworld.registry.ModEntities;
 import com.totopos.funworld.registry.ModItems;
+import com.totopos.funworld.block.TotopoMicBlock;
+import com.totopos.funworld.block.TotopoMicBlockEntity;
+import com.totopos.funworld.registry.ModBlocks;
+import com.totopos.funworld.song.CoverVuelvo;
+import com.totopos.funworld.song.Stomp;
 
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.content.equipment.armor.BacktankUtil;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -624,5 +633,121 @@ public class TotopoGameTests {
         return helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(biome).value()
                 .getMobSettings().getMobs(category).unwrap().stream()
                 .anyMatch(data -> data.type == type);
+    }
+    // ---------------------------------------------------------------- totopo mic
+    // Cada prueba en su propio batch: la canción llama a los totopos a 32 bloques y las pruebas de un mismo
+    // batch se colocan más cerca que eso.
+
+    /** Micrófono en (2, 2, 0) mirando al sur: el que canta se pone en (2.5, 2, 2.35). */
+    private static final BlockPos MIC = new BlockPos(2, 2, 0);
+
+    private static TotopoMicBlockEntity placeMic(GameTestHelper helper) {
+        helper.setBlock(MIC, ModBlocks.TOTOPO_MIC.get().defaultBlockState().setValue(TotopoMicBlock.FACING, Direction.SOUTH));
+        return helper.getBlockEntity(MIC);
+    }
+
+    private static Vec3 relative(GameTestHelper helper, Vec3 absolute) {
+        return absolute.subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO)));
+    }
+
+    /** Domesticado, triste y delante del micrófono: lo ocupa y empieza la canción. */
+    private static Totopo sadSinger(GameTestHelper helper, TotopoMicBlockEntity mic) {
+        Totopo singer = helper.spawn(ModEntities.TOTOPO.get(), relative(helper, mic.singerSpot()));
+        singer.tameBy(helper.makeMockPlayer(GameType.SURVIVAL));
+        singer.setHappiness(2);
+        return singer;
+    }
+
+    @GameTest(template = "platform", batch = "mic_sing", timeoutTicks = 100)
+    public static void sadTamedTotopoSingsAtMic(GameTestHelper helper) {
+        TotopoMicBlockEntity mic = placeMic(helper);
+        Totopo singer = sadSinger(helper, mic);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(mic.isPlaying(), "Debería sonar la canción");
+            helper.assertTrue(singer.getMicRole() == Totopo.MicRole.SINGING && mic.isSinger(singer),
+                    "El totopo debería estar cantando en el micrófono");
+        });
+    }
+
+    @GameTest(template = "platform", batch = "mic_happy", timeoutTicks = 60)
+    public static void happyTotopoDoesNotSing(GameTestHelper helper) {
+        TotopoMicBlockEntity mic = placeMic(helper);
+        Totopo happy = helper.spawn(ModEntities.TOTOPO.get(), relative(helper, mic.singerSpot()));
+        happy.tameBy(helper.makeMockPlayer(GameType.SURVIVAL));
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(!mic.isPlaying() && happy.getMicRole() == Totopo.MicRole.NONE,
+                    "Un totopo feliz no debería ponerse a cantar");
+            helper.succeed();
+        });
+    }
+
+    /** Cada reparto da +1; con todos al máximo la canción se acaba y el que cantaba deja el micrófono. */
+    @GameTest(template = "platform", batch = "mic_end", timeoutTicks = 100)
+    public static void songEndsWhenEveryoneIsHappy(GameTestHelper helper) {
+        TotopoMicBlockEntity mic = placeMic(helper);
+        Totopo singer = sadSinger(helper, mic);
+        helper.succeedWhen(() -> {
+            if (mic.isPlaying() && singer.getHappiness() < Totopo.MAX_HAPPINESS) {
+                mic.giveHappiness();
+            }
+            helper.assertTrue(singer.getHappiness() == Totopo.MAX_HAPPINESS, "El que canta debería llegar a felicidad 8");
+            helper.assertTrue(!mic.isPlaying(), "Con todos felices la canción debería acabarse");
+            helper.assertTrue(singer.getMicRole() == Totopo.MicRole.NONE && !singer.wantsToSing(),
+                    "El totopo debería dejar el micrófono sin ganas de cantar");
+        });
+    }
+
+    /** Otro totopo (salvaje) va a su hueco del corro, a 2 bloques del que canta, y baila. */
+    @GameTest(template = "platform", batch = "mic_dance", timeoutTicks = 200)
+    public static void otherTotopoDancesAroundSinger(GameTestHelper helper) {
+        TotopoMicBlockEntity mic = placeMic(helper);
+        Totopo singer = sadSinger(helper, mic);
+        Totopo dancer = helper.spawn(ModEntities.TOTOPO.get(), new Vec3(1.5, 2.0, 4.0));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(dancer.getMicRole() == Totopo.MicRole.DANCING, "El otro totopo debería estar bailando");
+            helper.assertTrue(mic.activeDancers().contains(dancer), "El micrófono debería contarlo entre los que bailan");
+            double toSinger = dancer.position().subtract(singer.position()).horizontalDistance();
+            helper.assertTrue(Math.abs(toSinger - 2.0) < 0.8, "Debería bailar a unos 2 bloques del que canta (está a " + toSinger + ")");
+        });
+    }
+
+    /** Los huecos del corro no se encimen, quedan a 2 bloques (o en anillos más afuera) y dejan libre el micrófono. */
+    @GameTest(template = "platform")
+    public static void danceSpotsFormARing(GameTestHelper helper) {
+        Vec3 singer = new Vec3(0.0, 0.0, 0.0);
+        Vec3 mic = new Vec3(0.0, 0.0, -TotopoMicBlockEntity.SINGER_DISTANCE);
+        List<Vec3> spots = new ArrayList<>();
+        for (int slot = 0; slot < 20; slot++) {
+            Vec3 spot = TotopoMicBlockEntity.danceSpot(singer, mic, slot, 2.0);
+            helper.assertTrue(spot.distanceTo(singer) >= 2.0 - 1.0E-6, "Hueco " + slot + " demasiado cerca del que canta");
+            helper.assertTrue(spot.distanceTo(mic) >= 1.5, "Hueco " + slot + " encima del micrófono");
+            for (Vec3 other : spots) {
+                helper.assertTrue(spot.distanceTo(other) >= 1.6, "Hueco " + slot + " encimado con otro");
+            }
+            spots.add(spot);
+        }
+        helper.assertTrue(Math.abs(spots.get(0).distanceTo(singer) - 2.0) < 1.0E-6, "El primer anillo debería estar a 2 bloques");
+        helper.assertTrue(spots.get(0).z > 0.0, "El primer hueco queda detrás del que canta, lejos del micrófono");
+        helper.succeed();
+    }
+
+    /** Antes del bombo nadie pisa; luego cada golpe cae con una pata, alternando derecha e izquierda. */
+    @GameTest(template = "platform")
+    public static void stompAlternatesLegsOnEachKick(GameTestHelper helper) {
+        float[] kicks = CoverVuelvo.KICKS;
+        helper.assertTrue(kicks.length > 100 && kicks[0] > 50.0F, "El bombo entra pasado el minuto");
+        helper.assertTrue(Stomp.legLift(10.0F, Stomp.RIGHT) == 0.0F && Stomp.legLift(10.0F, Stomp.LEFT) == 0.0F,
+                "Antes del bombo no debería pisar");
+        for (int i = 0; i < 6; i++) {
+            int leg = Stomp.legForKick(i);
+            int other = 1 - leg;
+            float before = kicks[i] - 0.06F;
+            helper.assertTrue(Stomp.legLift(before, leg) > 0.2F, "Antes del golpe " + i + " debería levantar la pata " + leg);
+            helper.assertTrue(Stomp.legLift(before, other) == 0.0F, "Antes del golpe " + i + " la otra pata va apoyada");
+            helper.assertTrue(Stomp.legLift(kicks[i] + 0.001F, leg) == 0.0F, "En el golpe " + i + " la pata ya cayó");
+            helper.assertTrue(Stomp.impact(kicks[i] + 0.01F) > 0.5F, "El golpe " + i + " hace rebotar al totopo");
+        }
+        helper.assertTrue(Stomp.legForKick(0) != Stomp.legForKick(1), "Golpes seguidos usan patas distintas");
+        helper.succeed();
     }
 }

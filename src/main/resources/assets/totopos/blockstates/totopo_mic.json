@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "totopos:block/totopo_mic" },
+    "facing=east": { "model": "totopos:block/totopo_mic", "y": 90 },
+    "facing=south": { "model": "totopos:block/totopo_mic", "y": 180 },
+    "facing=west": { "model": "totopos:block/totopo_mic", "y": 270 }
+  }
+}

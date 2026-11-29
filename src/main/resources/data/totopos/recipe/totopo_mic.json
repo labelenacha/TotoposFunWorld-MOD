@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    " A ",
+    "III"
+  ],
+  "key": {
+    "B": { "item": "minecraft:iron_bars" },
+    "A": { "item": "minecraft:amethyst_shard" },
+    "I": { "item": "minecraft:iron_ingot" }
+  },
+  "result": { "id": "totopos:totopo_mic", "count": 1 }
+}

@@ -7,6 +7,7 @@ import com.totopos.funworld.TotoposMod;
 import com.totopos.funworld.item.HatItem;
 import com.totopos.funworld.item.TotopoHat;
 
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -22,6 +23,9 @@ public final class ModItems {
     /** Huevo del totopo verde: verde lima con manchas azules (sus colores tie-dye). */
     public static final DeferredItem<DeferredSpawnEggItem> GREEN_TOTOPO_SPAWN_EGG = ITEMS.registerItem("green_totopo_spawn_egg",
             props -> new DeferredSpawnEggItem(ModEntities.GREEN_TOTOPO, 0x76CC56, 0x5492CC, props));
+
+    /** El totopo mic como objeto (se coloca como bloque). */
+    public static final DeferredItem<BlockItem> TOTOPO_MIC = ITEMS.registerSimpleBlockItem("totopo_mic", ModBlocks.TOTOPO_MIC);
 
     private static final Map<TotopoHat, DeferredItem<HatItem>> HATS = new EnumMap<>(TotopoHat.class);
 

@@ -163,18 +163,18 @@ Marca cada hito con `[x]` cuando esté conseguido.
   - [ ] De vez en cuando, con cierta probabilidad, el totopo dice una frase: *"Arefy, tienes que saber que el tesoro está en…"*.
   - [ ] Justo después de decirla, **despega con el jetpack**.
   - [ ] Pendiente: **grabar el audio** de la frase.
-- [ ] **Hito 13 — El totopo mic**
+- [x] **Hito 13 — El totopo mic**
   - [x] **Felicidad:** cada totopo tiene un **contador interno de felicidad** de **0 a 8** (como la fatiga, el jugador no lo ve). Se guarda al salir del mundo.
   - [x] Solo los **domesticados** pierden felicidad: los **salvajes viven felices para siempre**, porque son salvajes.
   - [x] La felicidad **baja poco a poco**, a un ritmo parecido al **hambre del jugador**: igual que el jugador acumula agotamiento al moverse y pierde un punto de hambre cada cierto tiempo, el totopo va perdiendo puntos de felicidad (más rápido cuanto más se mueve). El ritmo se ajusta en `config/totopos-common.toml`.
   - [x] Con la felicidad **alta**, el totopo puede **caminar durante más tiempo** antes de cansarse (la felicidad alarga el aguante frente a la fatiga del Hito 3).
   - [ ] Cuando la felicidad **baja** y está cerca de 0 (**1 o 2** de 8), el totopo **quiere cantar** para recuperarla. (Ya sabe que quiere cantar —`wantsToSing`, hasta volver a 8—; falta que vaya al micrófono.)
-  - [ ] **El totopo mic:** un **bloque** que se coloca en el mundo. No es un cubo: es un **atril** con el **micrófono** en la parte de arriba (modelo propio en Blockbench).
-  - [ ] Solo los **totopos domesticados** pueden **ocupar** el micrófono. Un totopo que quiere cantar va hasta un totopo mic, lo ocupa y empieza a sonar una **canción preestablecida**.
-  - [ ] La canción **llama** a los totopos que estén a **32 bloques** o menos: se acercan al micrófono y hacen una **danza** alrededor.
-  - [ ] Mientras dura la canción, **sube la felicidad** del totopo que canta y la de **todos los que bailan**.
-  - [ ] La canción **se acaba** cuando los totopos ya tienen la **felicidad al máximo** (8).
-  - [ ] Pendiente: **definir la danza** y elegir/grabar la **canción**.
+  - [x] **El totopo mic:** un **bloque** que se coloca en el mundo. No es un cubo: es un **atril** con el **micrófono** en la parte de arriba (modelo propio en Blockbench). Se fabrica con barrotes de hierro, un fragmento de amatista y 3 lingotes de hierro, y está en la pestaña "Totopos".
+  - [x] Solo los **totopos domesticados** pueden **ocupar** el micrófono. Un totopo que quiere cantar va hasta un totopo mic, lo ocupa y empieza a sonar una **canción preestablecida**.
+  - [x] La canción (cover de *"Vuelvo"*, `cover_vuelvo.mp3`) **llama** a los totopos que estén a **32 bloques** o menos.
+  - [x] **La danza:** se ponen en **corro alrededor del que canta, a unos 2 bloques**, mirándolo. Cuando entra el **bombo** (~0:59) empiezan a **golpear el suelo con las patas delanteras**: un golpe de bombo, una pata; el siguiente, la otra, y así alternando. Los golpes del bombo se detectan con `tools/song_kicks.py`.
+  - [x] Mientras dura la canción, **sube la felicidad** del totopo que canta y la de **todos los que bailan** (+1 cada 30 s).
+  - [x] La canción **se acaba** cuando los totopos (el que canta y los que bailan) ya tienen la **felicidad al máximo** (8). Si termina antes, vuelve a empezar.
 
 ### Más adelante
 
@@ -190,7 +190,7 @@ Marca cada hito con `[x]` cuando esté conseguido.
 - [ ] Totopos de los aldeanos (Hito 10)
 - [ ] Bayas y arbustos totopiales (Hito 11)
 - [ ] La frase del tesoro (Hito 12)
-- [ ] Felicidad y el totopo mic: canción y danza (Hito 13)
+- [x] Felicidad y el totopo mic: canción y danza (Hito 13)
 - [ ] Energía astral (efectos y partículas)
 
 ---

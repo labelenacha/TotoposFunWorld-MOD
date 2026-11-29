@@ -20,5 +20,8 @@
   "key.totopos.descend": "Fly down (riding a totopo)",
   "entity.totopos.totopo.tamed": "%s is yours now!",
   "entity.totopos.totopo.following": "%s is following you",
-  "entity.totopos.totopo.autonomous": "%s is wandering on its own"
+  "entity.totopos.totopo.autonomous": "%s is wandering on its own",
+  "block.totopos.totopo_mic": "Totopo Mic",
+  "block.totopos.totopo_mic.tooltip": "A sad tamed totopo comes here to sing; the other totopos dance around it.",
+  "subtitles.totopos.music.cover_vuelvo": "A totopo sings \"Vuelvo\""
 }

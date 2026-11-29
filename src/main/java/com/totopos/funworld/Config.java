@@ -86,6 +86,31 @@ public class Config {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Totopo mic: un totopo domesticado triste va a cantar al micrófono; los demás totopos cercanos",
+                "bailan en corro alrededor. Al que canta y a los que bailan les sube la felicidad; la canción",
+                "termina cuando todos la tienen al máximo.").push("mic");
+    }
+
+    public static final ModConfigSpec.DoubleValue MIC_SEARCH_RADIUS = BUILDER
+            .comment("Distancia máxima (bloques) a la que un totopo que quiere cantar busca un micrófono libre.")
+            .defineInRange("searchRadius", 32.0, 2.0, 128.0);
+
+    public static final ModConfigSpec.DoubleValue MIC_CALL_RADIUS = BUILDER
+            .comment("Distancia máxima (bloques) desde el micrófono a la que la canción llama a los totopos a bailar.")
+            .defineInRange("callRadius", 32.0, 2.0, 128.0);
+
+    public static final ModConfigSpec.DoubleValue MIC_DANCE_RADIUS = BUILDER
+            .comment("Distancia (bloques) del que canta al corro de los que bailan. Si no caben, se forma otro",
+                    "anillo 1,7 bloques más afuera.")
+            .defineInRange("danceRadius", 2.0, 1.0, 16.0);
+
+    public static final ModConfigSpec.IntValue MIC_HAPPINESS_INTERVAL = BUILDER
+            .comment("Cada cuántos ticks cantando o bailando sube un punto la felicidad (600 = 30 segundos;",
+                    "de 0 a 8 son 4 minutos, y la canción dura 4,5).")
+            .defineInRange("happinessIntervalTicks", 600, 1, 72000);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("Jetpack (de Create Jetpack) que el totopo lleva en la ranura del pecho.",
                 "Con aire en el tanque vuela; sin aire vuelve a caminar.").push("jetpack");
     }

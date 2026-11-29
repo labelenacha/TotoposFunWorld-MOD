@@ -20,5 +20,8 @@
   "key.totopos.descend": "Bajar volando (montado en totopo)",
   "entity.totopos.totopo.tamed": "¡%s ahora es tuyo!",
   "entity.totopos.totopo.following": "%s te sigue",
-  "entity.totopos.totopo.autonomous": "%s anda por su cuenta"
+  "entity.totopos.totopo.autonomous": "%s anda por su cuenta",
+  "block.totopos.totopo_mic": "Totopo mic",
+  "block.totopos.totopo_mic.tooltip": "Un totopo domesticado triste viene a cantar aquí; los demás totopos bailan alrededor.",
+  "subtitles.totopos.music.cover_vuelvo": "Un totopo canta «Vuelvo»"
 }

@@ -14,6 +14,8 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import com.totopos.funworld.client.sound.TotopoJetpackLoopSound;
+import com.totopos.funworld.client.sound.TotopoSongSound;
+import com.totopos.funworld.block.TotopoMicBlockEntity;
 
 /** Punto de entrada solo de cliente: modelos, renderers y teclas. */
 @Mod(value = TotoposMod.MODID, dist = Dist.CLIENT)
@@ -24,6 +26,7 @@ public class TotoposClient {
         modEventBus.addListener(TotopoKeyMappings::register);
         TotopoKeyMappings.installRiderControls();
         NeoForge.EVENT_BUS.addListener(TotopoJetpackLoopSound::onEntityTick);
+        TotopoMicBlockEntity.songStartedHook = TotopoSongSound::start;
     }
 
     private static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
