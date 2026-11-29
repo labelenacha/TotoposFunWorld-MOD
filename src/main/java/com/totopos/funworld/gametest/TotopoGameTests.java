@@ -25,6 +25,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -51,9 +52,9 @@ public class TotopoGameTests {
         helper.assertTrue(totopo.getHat().is(ModItems.hat(TotopoHat.VAQUERO)), "El totopo debería llevar el sombrero vaquero");
         helper.assertTrue(player.getMainHandItem().isEmpty(), "El sombrero debería salir de la mano del jugador");
 
-        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
         totopo.mobInteract(player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(totopo.getHat().isEmpty(), "Agachado + mano vacía debería quitar el sombrero");
+        helper.assertTrue(totopo.getHat().isEmpty(), "Las tijeras deberían quitar el sombrero");
         helper.assertTrue(player.getInventory().contains(new ItemStack(ModItems.hat(TotopoHat.VAQUERO))),
                 "El sombrero quitado debería volver al inventario");
         helper.succeed();
@@ -206,9 +207,9 @@ public class TotopoGameTests {
         helper.assertTrue(Totopo.isJetpack(totopo.getJetpack()), "El totopo debería llevar el jetpack en el pecho");
         helper.assertTrue(player.getMainHandItem().isEmpty(), "El jetpack debería salir de la mano del jugador");
 
-        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
         totopo.mobInteract(player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(totopo.getJetpack().isEmpty(), "Agachado + mano vacía debería quitar el jetpack");
+        helper.assertTrue(totopo.getJetpack().isEmpty(), "Las tijeras deberían quitar el jetpack");
         helper.succeed();
     }
 
@@ -218,12 +219,10 @@ public class TotopoGameTests {
         totopo.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.hat(TotopoHat.VAQUERO)));
         totopo.setItemSlot(EquipmentSlot.CHEST, jetpack(100));
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
 
         totopo.mobInteract(player, InteractionHand.MAIN_HAND);
         helper.assertTrue(totopo.getHat().isEmpty() && !totopo.getJetpack().isEmpty(), "Primero se quita el sombrero");
-        // El sombrero quitado cae en la mano vacía del jugador: la vaciamos para el segundo clic.
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         totopo.mobInteract(player, InteractionHand.MAIN_HAND);
         helper.assertTrue(totopo.getJetpack().isEmpty(), "Después el jetpack");
         helper.succeed();
@@ -295,6 +294,7 @@ public class TotopoGameTests {
     public static void emptyHandMountsTheTotopo(GameTestHelper helper) {
         Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        totopo.tameBy(player);
 
         totopo.mobInteract(player, InteractionHand.MAIN_HAND);
         helper.assertTrue(player.getVehicle() == totopo, "Clic derecho con la mano vacía debería montar al totopo");
@@ -306,10 +306,113 @@ public class TotopoGameTests {
     public static void sneakingWithEmptyHandDoesNotMount(GameTestHelper helper) {
         Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        totopo.tameBy(player);
         player.setShiftKeyDown(true);
 
         totopo.mobInteract(player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(!player.isPassenger(), "Agachado (quitar sombrero/jetpack) no debería montarlo");
+        helper.assertTrue(!player.isPassenger(), "Agachado (modo seguir) no debería montarlo");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void onlyTheOwnerCanMount(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        Player stranger = helper.makeMockPlayer(GameType.SURVIVAL);
+        totopo.mobInteract(stranger, InteractionHand.MAIN_HAND);
+        helper.assertTrue(!stranger.isPassenger(), "Un totopo salvaje no debería dejarse montar");
+
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        totopo.tameBy(owner);
+        totopo.mobInteract(stranger, InteractionHand.MAIN_HAND);
+        helper.assertTrue(!stranger.isPassenger(), "El totopo de otro jugador no debería dejarse montar");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void followingTotopoIsNotMountedButSwitchedToAutonomous(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        totopo.tameBy(player);
+        totopo.setFollowing(true);
+
+        totopo.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(!totopo.isFollowing() && !player.isPassenger(), "El primer clic solo lo pasa a modo autónomo");
+        totopo.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.getVehicle() == totopo, "El segundo clic (ya autónomo) lo monta");
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- domesticación
+
+    @GameTest(template = "platform")
+    public static void diamondTamesAWildTotopo(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND, 2));
+
+        totopo.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(totopo.isTame() && totopo.isOwner(player), "El diamante debería domesticarlo para ese jugador");
+        helper.assertTrue(!totopo.isFollowing(), "Recién domesticado empieza en modo autónomo");
+        helper.assertTrue(player.getMainHandItem().getCount() == 1, "Debería gastar un diamante");
+
+        totopo.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.getMainHandItem().getCount() == 1, "Ya domesticado no debería gastar más diamantes");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void ownerSwitchesBetweenFollowAndAutonomous(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        totopo.tameBy(owner);
+
+        owner.setShiftKeyDown(true);
+        totopo.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(totopo.isFollowing(), "Shift + clic derecho debería activar el modo seguir");
+
+        owner.setShiftKeyDown(false);
+        totopo.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(!totopo.isFollowing() && totopo.isTame(), "Clic derecho lo pasa a autónomo sin dejar de ser suyo");
+
+        Player stranger = helper.makeMockPlayer(GameType.SURVIVAL);
+        stranger.setShiftKeyDown(true);
+        totopo.mobInteract(stranger, InteractionHand.MAIN_HAND);
+        helper.assertTrue(!totopo.isFollowing(), "Otro jugador no debería poder darle órdenes");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void wildTotopoCannotFollow(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        totopo.setFollowing(true);
+        helper.assertTrue(!totopo.isFollowing(), "Un totopo salvaje no tiene modo seguir");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void tamingAndModeAreSaved(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        totopo.tameBy(owner);
+        totopo.setFollowing(true);
+        CompoundTag tag = totopo.saveWithoutId(new CompoundTag());
+
+        Totopo copy = ModEntities.TOTOPO.get().create(helper.getLevel());
+        copy.load(tag);
+        helper.assertTrue(copy.isOwner(owner) && copy.isFollowing(), "Dueño y modo seguir deberían guardarse en NBT");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void strangerCannotTakeEquipmentFromATamedTotopo(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        totopo.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.hat(TotopoHat.VAQUERO)));
+        totopo.tameBy(helper.makeMockPlayer(GameType.SURVIVAL));
+        Player stranger = helper.makeMockPlayer(GameType.SURVIVAL);
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+
+        totopo.mobInteract(stranger, InteractionHand.MAIN_HAND);
+        helper.assertTrue(!totopo.getHat().isEmpty(), "Solo el dueño debería poder quitarle el sombrero");
         helper.succeed();
     }
 

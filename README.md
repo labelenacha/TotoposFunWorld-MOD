@@ -8,7 +8,7 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 
 ![Los seis totopos](src/main/resources/totopos/pixelart/totopos_spritesheet.png)
 
-> ⚠️ **En desarrollo.** Ya puedes encontrar totopos en el mundo, ponerles sombreros y huir del totopo verde. Más abajo están el diseño y los hitos.
+> ⚠️ **En desarrollo.** Ya puedes encontrar totopos en el mundo, domesticarlos con un diamante, ponerles sombreros y jetpack, montarlos y huir del totopo verde. Más abajo están el diseño y los hitos.
 
 ---
 
@@ -16,7 +16,7 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 
 ### El totopo
 - ✅ Mob **pasivo y amistoso**: nunca ataca al jugador. Camina, mira a los jugadores y huye si le pegan.
-- ✅ **Sombreros como ropa**: vaquero, charro (mexicano), capitán y cubeta de palomitas. Clic derecho con un sombrero sobre un totopo para ponérselo; agachado + clic derecho con la mano vacía para quitárselo. Algunos totopos salvajes ya traen uno puesto.
+- ✅ **Sombreros como ropa**: vaquero, charro (mexicano), capitán y cubeta de palomitas. Clic derecho con un sombrero sobre un totopo para ponérselo; clic derecho con **tijeras** para quitárselo. Algunos totopos salvajes ya traen uno puesto.
 - ✅ Su rasgo característico: la **boca chueca**.
 
 ### El totopo verde 💥
@@ -27,16 +27,18 @@ En el juego podrás **encontrarlos, domesticarlos, ponerles nombre, montarlos y 
 - ✅ Cada totopo tiene un **indicador de fatiga** interno que el jugador no ve. Caminar lo llena. Cuando llega al máximo, el totopo **jadea** y se queda quieto hasta recuperarse del todo.
 - ✅ Sus **pasos** suenan al caminar (15 variantes al azar, para que no se repita siempre la misma).
 - ✅ Si el totopo está **delante de ti y te mira**, te dice **"arefy love"** (2 variantes; espera unos 20 s antes de repetirlo).
-- ✅ **Jetpack de Create Jetpack**: clic derecho con un jetpack (normal o de netherite) sobre un totopo para ponérselo en la espalda; agachado + mano vacía se lo quita (primero el sombrero, si lleva). Mientras al tanque le quede **aire a presión** el totopo prefiere **volar**: pasea por el aire, se posa de vez en cuando y suelta aire por las toberas. Cada vez que **despega** suena el arranque del jetpack y, ya en el aire, un **zumbido en bucle** (con fundidos suaves) hasta que aterriza. Volar no lo cansa, gasta 1 de aire por segundo en el aire (configurable) y con el jetpack puesto no se hace daño al caer. Sin aire vuelve a caminar. El tanque se recarga como cualquier tanque de Create (colocándolo y dándole rotación).
+- ✅ **Jetpack de Create Jetpack**: clic derecho con un jetpack (normal o de netherite) sobre un totopo para ponérselo en la espalda; las **tijeras** se lo quitan (primero el sombrero, si lleva). Mientras al tanque le quede **aire a presión** el totopo prefiere **volar**: pasea por el aire, se posa de vez en cuando y suelta aire por las toberas. Cada vez que **despega** suena el arranque del jetpack y, ya en el aire, un **zumbido en bucle** (con fundidos suaves) hasta que aterriza. Volar no lo cansa, gasta 1 de aire por segundo en el aire (configurable) y con el jetpack puesto no se hace daño al caer. Sin aire vuelve a caminar. El tanque se recarga como cualquier tanque de Create (colocándolo y dándole rotación).
 
 ### Salvajes y domesticados
 - ✅ Los totopos **salvajes** aparecen solos en el mundo, en grupos de 2 a 4, sobre el pasto de llanuras, praderas, sabanas y bosques de flores.
-- Se **domestican dándoles un diamante**.
-- Un totopo domesticado tiene dos modos: **seguir** a su dueño (shift + clic derecho) o **autónomo** (clic derecho), en el que anda por su cuenta sin dejar de ser tuyo.
+- ✅ Se **domestican dándoles un diamante** (clic derecho con él): salen corazones y queda ligado a ti para siempre.
+- ✅ Un totopo domesticado tiene dos modos: **seguir** a su dueño (shift + clic derecho con la mano vacía) o **autónomo** (clic derecho con la mano vacía), en el que anda por su cuenta sin dejar de ser tuyo. Empieza en autónomo. Un aviso en pantalla te dice el modo.
+- ✅ En modo seguir va detrás de ti caminando o, si lleva jetpack con aire, **volando**; si se queda a más de 12 bloques, aparece a tu lado. Cansado se para a descansar y luego te alcanza.
+- ✅ Solo su dueño le da órdenes, lo monta y le cambia el sombrero o el jetpack.
 - Si alguien te ataca, tu totopo te defiende con un **placaje astral**.
 
 ### Montar y volar
-- ✅ Haz **clic derecho con la mano vacía** sobre un totopo para montarlo (agachado para bajarte). Por ahora se deja montar cualquier totopo; cuando exista la domesticación será solo el tuyo.
+- ✅ Haz **clic derecho con la mano vacía** sobre **tu** totopo en modo autónomo para montarlo (agachado para bajarte). Si estaba en modo seguir, el primer clic lo pasa a autónomo y el segundo lo monta. Los salvajes y los de otros jugadores no se dejan montar.
 - ✅ En el suelo camina con **WASD** y se **cansa** igual que solo: agotado no avanza hasta recuperarse.
 - ✅ Si lleva **jetpack con aire**, la **barra espaciadora** despega y sube, la tecla **X** baja (se cambia en *Opciones → Controles → Totopos*) y sin tocar nada se queda **flotando**. Al tocar el suelo vuelve a caminar. Sin jetpack, la barra espaciadora es un salto normal.
 - ✅ Con el jetpack puesto no hay **daño por caída**. Funciona también en servidores sin `allow-flight`.
@@ -133,10 +135,12 @@ Marca cada hito con `[x]` cuando esté conseguido.
   - [x] Partículas de aire de Create en las toberas.
   - [x] Sonido de despegue: `totopo_jetpak_start.mp3` → `jetpack_takeoff.ogg` (sin el silencio inicial), con espera para no repetirse (`takeoffSoundCooldown`).
   - [x] Pruebas automáticas del jetpack (18 pruebas en total).
-- [ ] **Hito 6 — Domesticación con diamante y modo seguir**
-  - [ ] Clic derecho con un **diamante** sobre un totopo salvaje lo **domestica** y queda ligado a ese jugador (su dueño).
-  - [ ] Ya domesticado, **shift + clic derecho** activa el **modo seguir** (*follow*): el totopo va detrás de su dueño.
-  - [ ] Otro **clic derecho** lo pasa al **modo autónomo**: deja de seguirlo y anda por su cuenta, pero **sigue domesticado**.
+- [x] **Hito 6 — Domesticación con diamante y modo seguir**
+  - [x] Clic derecho con un **diamante** sobre un totopo salvaje lo **domestica** y queda ligado a ese jugador (su dueño).
+  - [x] Ya domesticado, **shift + clic derecho** activa el **modo seguir** (*follow*): el totopo va detrás de su dueño (volando si tiene jetpack con aire; se teletransporta si se queda lejos). Distancias y velocidad en `config/totopos-common.toml` (sección `follow`).
+  - [x] Otro **clic derecho** lo pasa al **modo autónomo**: deja de seguirlo y anda por su cuenta, pero **sigue domesticado**.
+  - [x] Para no chocar con los controles anteriores: solo el dueño monta al totopo (clic derecho en modo autónomo) y el sombrero y el jetpack se quitan con **tijeras**.
+  - [x] Se guarda al salir del mundo. Pruebas automáticas (29 en total).
 - [ ] **Hito 7 — Placaje astral**
   - [ ] Nuevo ataque de los totopos contra los enemigos: el **placaje astral**.
   - [ ] Si alguien **ataca a su dueño**, el totopo lo defiende embistiendo al atacante con un placaje astral.
@@ -154,8 +158,8 @@ Marca cada hito con `[x]` cuando esté conseguido.
 - [x] Sombreros (vaquero, mexicano, capitán, palomitas)
 - [x] Totopo verde explosivo
 - [x] Spawn natural de totopos salvajes
-- [ ] Domesticación con diamante; modos seguir y autónomo (Hito 6)
-- [ ] Montar y controlar el vuelo
+- [x] Domesticación con diamante; modos seguir y autónomo (Hito 6)
+- [x] Montar y controlar el vuelo
 - [ ] Placaje astral (Hito 7)
 - [ ] Sanación astral (Hito 8)
 - [ ] Mundo astral con portal (Hito 9)

@@ -16,6 +16,7 @@ import com.simibubi.create.foundation.particle.AirParticleData;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
@@ -48,13 +50,16 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * El totopo: triceratops pasivo y amistoso. Camina, mira a los jugadores, huye si le pegan y
@@ -62,17 +67,22 @@ import net.minecraft.world.phys.Vec3;
  * cansarse jadea y se queda quieto hasta recuperarse del todo.
  * Con un jetpack de Create Jetpack con aire en el pecho, prefiere volar: cambia a navegación de
  * vuelo y gasta aire del tanque mientras está en el aire (volar no cansa).
- * Se puede montar (clic derecho con la mano vacía): en el suelo camina (y se cansa); con jetpack,
- * salto = despegar/subir, la tecla de bajar = bajar y sin tocar nada se queda flotando.
- * (La domesticación llegará en un paso siguiente; por ahora cualquier totopo se deja montar.)
+ * Se domestica con un diamante. Ya domesticado tiene dos modos: seguir a su dueño (shift + clic
+ * derecho con la mano vacía) o autónomo (clic derecho, el modo inicial), en el que pasea solo.
+ * Solo su dueño lo monta (clic derecho con la mano vacía estando en modo autónomo): en el suelo
+ * camina (y se cansa); con jetpack, salto = despegar/subir, la tecla de bajar = bajar y sin tocar
+ * nada se queda flotando. Sombrero y jetpack se quitan con tijeras.
  * El totopo verde explosivo es otra entidad: {@link GreenTotopo}.
  */
-public class Totopo extends Animal {
+public class Totopo extends TamableAnimal {
     public static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(TotoposMod.MODID, "textures/entity/totopo/clasico.png");
 
     /** Vuela con el jetpack (lleva uno con aire). Sincronizado para las partículas del cliente. */
     private static final EntityDataAccessor<Boolean> DATA_JETPACK_ACTIVE =
+            SynchedEntityData.defineId(Totopo.class, EntityDataSerializers.BOOLEAN);
+    /** Domesticado y en modo seguir (si no, modo autónomo). */
+    private static final EntityDataAccessor<Boolean> DATA_FOLLOWING =
             SynchedEntityData.defineId(Totopo.class, EntityDataSerializers.BOOLEAN);
 
     // Navegación y control de movimiento para cada modo; se intercambian al encender/apagar el jetpack.
@@ -125,6 +135,7 @@ public class Totopo extends Animal {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_JETPACK_ACTIVE, false);
+        builder.define(DATA_FOLLOWING, false);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -140,6 +151,8 @@ public class Totopo extends Animal {
         // Cansado no se mueve, ni siquiera para huir (sí puede mirar alrededor y flotar).
         this.goalSelector.addGoal(1, new RestWhenTiredGoal(this));
         this.goalSelector.addGoal(2, new PanicGoal(this, 1.4));
+        // Domesticado en modo seguir: va detrás de su dueño (caminando o volando).
+        this.goalSelector.addGoal(4, new FollowOwnerWhenFollowingGoal(this));
         // Con jetpack activo pasea volando; si no, caminando.
         this.goalSelector.addGoal(5, new JetpackWanderGoal(this));
         this.goalSelector.addGoal(5, new WalkWanderGoal(this));
@@ -446,6 +459,7 @@ public class Totopo extends Animal {
         super.addAdditionalSaveData(tag);
         tag.putFloat("Fatigue", this.fatigue);
         tag.putBoolean("Tired", this.tired);
+        tag.putBoolean("Following", this.isFollowing());
     }
 
     @Override
@@ -453,6 +467,7 @@ public class Totopo extends Animal {
         super.readAdditionalSaveData(tag);
         this.fatigue = tag.getFloat("Fatigue");
         this.tired = tag.getBoolean("Tired");
+        this.setFollowing(tag.getBoolean("Following"));
     }
 
     /** Mientras está cansado ocupa el control de movimiento para que ningún otro objetivo lo mueva. */
@@ -497,14 +512,20 @@ public class Totopo extends Animal {
     /**
      * Clic derecho con un sombrero: se lo pone (devuelve el anterior si tenía uno).
      * Clic derecho con un jetpack de Create Jetpack: se lo pone en el pecho (igual, devuelve el anterior).
-     * Shift + clic derecho con la mano vacía: le quita el sombrero o, si no tiene, el jetpack.
+     * Clic derecho con tijeras: le quita el sombrero o, si no tiene, el jetpack.
+     * Clic derecho con un diamante sobre un totopo salvaje: lo domestica.
+     * Su dueño, con la mano vacía: shift + clic = modo seguir; clic = modo autónomo (si lo seguía)
+     * o montarlo (si ya estaba en modo autónomo).
+     * El equipo de un totopo domesticado solo lo cambia su dueño.
      */
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        boolean client = this.level().isClientSide;
+        boolean mayManage = !this.isTame() || this.isOwner(player);
 
-        if (held.getItem() instanceof HatItem) {
-            if (!this.level().isClientSide) {
+        if (held.getItem() instanceof HatItem && mayManage) {
+            if (!client) {
                 ItemStack previous = this.getHat();
                 this.setItemSlot(EquipmentSlot.HEAD, held.copyWithCount(1));
                 held.consume(1, player);
@@ -512,11 +533,11 @@ public class Totopo extends Animal {
                 this.setPersistenceRequired();
                 this.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0F, 1.0F);
             }
-            return InteractionResult.sidedSuccess(this.level().isClientSide);
+            return InteractionResult.sidedSuccess(client);
         }
 
-        if (isJetpack(held)) {
-            if (!this.level().isClientSide) {
+        if (isJetpack(held) && mayManage) {
+            if (!client) {
                 ItemStack previous = this.getJetpack();
                 this.setItemSlot(EquipmentSlot.CHEST, held.copyWithCount(1));
                 held.consume(1, player);
@@ -524,34 +545,179 @@ public class Totopo extends Animal {
                 this.setPersistenceRequired();
                 this.playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 1.0F, 1.0F);
             }
-            return InteractionResult.sidedSuccess(this.level().isClientSide);
+            return InteractionResult.sidedSuccess(client);
         }
 
-        if (held.isEmpty() && player.isSecondaryUseActive()) {
+        if (held.is(Tags.Items.TOOLS_SHEAR) && mayManage) {
             EquipmentSlot slot = !this.getHat().isEmpty() ? EquipmentSlot.HEAD
                     : !this.getJetpack().isEmpty() ? EquipmentSlot.CHEST : null;
             if (slot != null) {
-                if (!this.level().isClientSide) {
+                if (!client) {
                     ItemStack removed = this.getItemBySlot(slot);
                     this.setItemSlot(slot, ItemStack.EMPTY);
                     giveOrDrop(player, removed);
-                    this.playSound(SoundEvents.ITEM_PICKUP, 0.6F, 1.0F);
+                    held.hurtAndBreak(1, player, getSlotForHand(hand));
+                    this.playSound(SoundEvents.SHEEP_SHEAR, 0.8F, 1.0F);
                 }
-                return InteractionResult.sidedSuccess(this.level().isClientSide);
+                return InteractionResult.sidedSuccess(client);
             }
         }
 
-        // Mano vacía (sin agacharse): montarlo.
-        if (held.isEmpty() && !player.isSecondaryUseActive() && !this.isVehicle() && !this.isBaby()) {
-            if (!this.level().isClientSide) {
-                player.setYRot(this.getYRot());
-                player.setXRot(this.getXRot());
-                player.startRiding(this);
+        if (held.is(Items.DIAMOND) && !this.isTame()) {
+            if (!client) {
+                held.consume(1, player);
+                if (EventHooks.onAnimalTame(this, player)) {
+                    // Otro mod canceló la domesticación: humo, como un lobo que no acepta el hueso.
+                    this.level().broadcastEntityEvent(this, (byte) 6);
+                } else {
+                    this.tameBy(player);
+                    this.level().broadcastEntityEvent(this, (byte) 7);
+                    player.displayClientMessage(Component.translatable("entity.totopos.totopo.tamed", this.getDisplayName()), true);
+                }
             }
-            return InteractionResult.sidedSuccess(this.level().isClientSide);
+            return InteractionResult.sidedSuccess(client);
+        }
+
+        if (held.isEmpty() && this.isTame() && this.isOwner(player)) {
+            if (player.isSecondaryUseActive()) {
+                // Shift + clic: modo seguir.
+                if (!client) {
+                    this.setFollowing(true);
+                    player.displayClientMessage(Component.translatable("entity.totopos.totopo.following", this.getDisplayName()), true);
+                }
+                return InteractionResult.sidedSuccess(client);
+            }
+            if (this.isFollowing()) {
+                // Clic mientras lo sigue: pasa a modo autónomo.
+                if (!client) {
+                    this.setFollowing(false);
+                    player.displayClientMessage(Component.translatable("entity.totopos.totopo.autonomous", this.getDisplayName()), true);
+                }
+                return InteractionResult.sidedSuccess(client);
+            }
+            // Clic en modo autónomo: montarlo.
+            if (!this.isVehicle() && !this.isBaby()) {
+                if (!client) {
+                    player.setYRot(this.getYRot());
+                    player.setXRot(this.getXRot());
+                    player.startRiding(this);
+                }
+                return InteractionResult.sidedSuccess(client);
+            }
         }
 
         return super.mobInteract(player, hand);
+    }
+
+    // ---------------------------------------------------------------- domesticación
+
+    /** Lo domestica para este jugador; empieza en modo autónomo. */
+    public void tameBy(Player player) {
+        this.tame(player);
+        this.setFollowing(false);
+        this.navigation.stop();
+        this.setTarget(null);
+        this.setPersistenceRequired();
+    }
+
+    /**
+     * Es su dueño. Compara el UUID (y no {@link #isOwnedBy}, que busca al dueño en el mundo y falla
+     * si el jugador no está cargado en él).
+     */
+    public boolean isOwner(Player player) {
+        return this.isTame() && player.getUUID().equals(this.getOwnerUUID());
+    }
+
+    /** Domesticado y en modo seguir. */
+    public boolean isFollowing() {
+        return this.entityData.get(DATA_FOLLOWING);
+    }
+
+    public void setFollowing(boolean following) {
+        this.entityData.set(DATA_FOLLOWING, following && this.isTame());
+        if (!following) {
+            this.navigation.stop();
+        }
+    }
+
+    /** Con el jetpack activo vuela hacia el dueño (y puede teletransportarse sobre hojas). */
+    @Override
+    protected boolean canFlyToOwner() {
+        return this.isJetpackActive();
+    }
+
+    /**
+     * Como {@code FollowOwnerGoal} de vanilla, pero solo en modo seguir y pidiendo la navegación en cada
+     * tick: la de vanilla se guarda la del constructor y el totopo la cambia al encender el jetpack.
+     */
+    static class FollowOwnerWhenFollowingGoal extends Goal {
+        private final Totopo totopo;
+        @Nullable
+        private LivingEntity owner;
+        private int timeToRecalcPath;
+        private float oldWaterCost;
+
+        FollowOwnerWhenFollowingGoal(Totopo totopo) {
+            this.totopo = totopo;
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!this.totopo.isFollowing() || this.totopo.unableToMoveToOwner() || this.totopo.isVehicle()) {
+                return false;
+            }
+            LivingEntity owner = this.totopo.getOwner();
+            double start = Config.FOLLOW_START_DISTANCE.get();
+            if (owner == null || this.totopo.distanceToSqr(owner) < start * start) {
+                return false;
+            }
+            this.owner = owner;
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            if (this.owner == null || !this.owner.isAlive() || !this.totopo.isFollowing()
+                    || this.totopo.unableToMoveToOwner() || this.totopo.isVehicle()) {
+                return false;
+            }
+            if (this.totopo.getNavigation().isDone() && !this.totopo.shouldTryTeleportToOwner()) {
+                return false;
+            }
+            double stop = Config.FOLLOW_STOP_DISTANCE.get();
+            return this.totopo.distanceToSqr(this.owner) > stop * stop;
+        }
+
+        @Override
+        public void start() {
+            this.timeToRecalcPath = 0;
+            this.oldWaterCost = this.totopo.getPathfindingMalus(PathType.WATER);
+            this.totopo.setPathfindingMalus(PathType.WATER, 0.0F);
+        }
+
+        @Override
+        public void stop() {
+            this.owner = null;
+            this.totopo.getNavigation().stop();
+            this.totopo.setPathfindingMalus(PathType.WATER, this.oldWaterCost);
+        }
+
+        @Override
+        public void tick() {
+            boolean teleport = this.totopo.shouldTryTeleportToOwner();
+            if (!teleport) {
+                this.totopo.getLookControl().setLookAt(this.owner, 10.0F, (float) this.totopo.getMaxHeadXRot());
+            }
+            if (--this.timeToRecalcPath <= 0) {
+                this.timeToRecalcPath = this.adjustedTickDelay(10);
+                if (teleport) {
+                    this.totopo.tryToTeleportToOwner();
+                } else {
+                    this.totopo.getNavigation().moveTo(this.owner, Config.FOLLOW_SPEED.get());
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------------- montura
@@ -676,7 +842,7 @@ public class Totopo extends Animal {
 
     // ---------------------------------------------------------------- Animal
 
-    /** Todavía no hay comida ni crianza para los totopos. */
+    /** Todavía no hay comida ni crianza para los totopos (el diamante domestica, pero no es comida). */
     @Override
     public boolean isFood(ItemStack stack) {
         return false;

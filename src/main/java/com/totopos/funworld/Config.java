@@ -86,6 +86,24 @@ public class Config {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Totopo domesticado (con un diamante) en modo seguir: va detrás de su dueño.",
+                "Si se queda a más de 12 bloques, se teletransporta junto a él.").push("follow");
+    }
+
+    public static final ModConfigSpec.DoubleValue FOLLOW_START_DISTANCE = BUILDER
+            .comment("Distancia (bloques) al dueño a partir de la cual el totopo empieza a seguirlo.")
+            .defineInRange("startDistance", 6.0, 2.0, 11.0);
+
+    public static final ModConfigSpec.DoubleValue FOLLOW_STOP_DISTANCE = BUILDER
+            .comment("Distancia (bloques) al dueño a la que el totopo deja de acercarse.")
+            .defineInRange("stopDistance", 3.0, 1.0, 10.0);
+
+    public static final ModConfigSpec.DoubleValue FOLLOW_SPEED = BUILDER
+            .comment("Multiplicador de velocidad al seguir al dueño (caminando o volando).")
+            .defineInRange("speedMultiplier", 1.2, 0.1, 5.0);
+
+    static {
+        BUILDER.pop();
     }
 
     static final ModConfigSpec SPEC = BUILDER.build();
