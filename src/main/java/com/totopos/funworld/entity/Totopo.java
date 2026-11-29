@@ -127,6 +127,18 @@ public class Totopo extends TamableAnimal {
     /** Placaje astral (se guarda para poder consultar su fase en las pruebas). */
     private AstralTackleGoal tackleGoal;
 
+    /** Felicidad máxima (y la inicial). */
+    public static final int MAX_HAPPINESS = 8;
+    /** Felicidad interna, de 0 a {@link #MAX_HAPPINESS}. */
+    private int happiness = MAX_HAPPINESS;
+    /** Desgaste acumulado hacia el siguiente punto de felicidad perdido (0-1), como el agotamiento del hambre. */
+    private double happinessExhaustion;
+    /** Quiere cantar: empieza al bajar a {@code singThreshold} y dura hasta volver a la felicidad máxima. */
+    private boolean wantsToSing;
+
+    /** Lo que hace el totopo en un tick, para el desgaste de felicidad. */
+    public enum Activity { IDLE, WALKING, FLYING }
+
     public Totopo(EntityType<? extends Totopo> type, Level level) {
         super(type, level);
         // El sombrero siempre se suelta intacto al morir.
@@ -219,6 +231,8 @@ public class Totopo extends TamableAnimal {
             boolean walking = this.isWalking();
             this.lastX = this.getX();
             this.lastZ = this.getZ();
+            this.tickHappiness(walking ? Activity.WALKING
+                    : this.isJetpackActive() && !this.onGround() ? Activity.FLYING : Activity.IDLE);
             this.tickFatigue(walking);
             if (this.tickStepSound(walking)) {
                 this.playSound(ModSounds.TOTOPO_STEP.get(), 0.5F, 0.9F + this.random.nextFloat() * 0.2F);
@@ -239,12 +253,13 @@ public class Totopo extends TamableAnimal {
     }
 
     /**
-     * Un tick de fatiga. Caminando sube 1 por tick; al llegar al máximo se cansa (jadea y se para).
+     * Un tick de fatiga. Caminando sube 1 por tick; al llegar al máximo ({@link #getMaxFatigue}, que
+     * depende de la felicidad) se cansa (jadea y se para).
      * Cansado, baja a {@code restRecoveryPerTick} y solo vuelve a moverse al llegar a 0.
      * Quieto sin estar cansado, baja más despacio ({@code idleRecoveryPerTick}).
      */
     public void tickFatigue(boolean walking) {
-        int max = Config.FATIGUE_MAX.get();
+        int max = this.getMaxFatigue();
         if (this.tired) {
             this.fatigue = Math.max(0.0F, this.fatigue - Config.FATIGUE_REST_RECOVERY.get().floatValue());
             if (this.fatigue <= 0.0F) {
@@ -273,6 +288,80 @@ public class Totopo extends TamableAnimal {
 
     public float getFatigue() {
         return this.fatigue;
+    }
+
+    /** Ticks de caminar hasta cansarse: {@code maxFatigue} por el multiplicador de felicidad. */
+    public int getMaxFatigue() {
+        return Math.max(1, Math.round(Config.FATIGUE_MAX.get() * this.getWalkEnduranceMultiplier()));
+    }
+
+    // ---------------------------------------------------------------- felicidad
+
+    /**
+     * Un tick de felicidad: como el hambre del jugador, acumula desgaste según lo que hace (más caminando,
+     * algo menos volando, poco quieto) y cada vez que el desgaste llega a 1 pierde un punto.
+     * Solo los domesticados pierden felicidad: los salvajes viven felices para siempre.
+     */
+    public void tickHappiness(Activity activity) {
+        if (!this.isTame()) {
+            if (this.happiness < MAX_HAPPINESS) {
+                this.setHappiness(MAX_HAPPINESS);
+            }
+            this.happinessExhaustion = 0.0;
+            return;
+        }
+        if (this.happiness <= 0) {
+            this.happinessExhaustion = 0.0;
+            return;
+        }
+        int ticksPerPoint = switch (activity) {
+            case WALKING -> Config.HAPPINESS_TICKS_PER_POINT_WALKING.get();
+            case FLYING -> Config.HAPPINESS_TICKS_PER_POINT_FLYING.get();
+            case IDLE -> Config.HAPPINESS_TICKS_PER_POINT_IDLE.get();
+        };
+        this.happinessExhaustion += 1.0 / ticksPerPoint;
+        // Margen: sumar 1/n n veces puede quedarse un pelo por debajo de 1.
+        if (this.happinessExhaustion >= 1.0 - 1.0E-9) {
+            this.happinessExhaustion = Math.max(0.0, this.happinessExhaustion - 1.0);
+            this.setHappiness(this.happiness - 1);
+        }
+    }
+
+    public int getHappiness() {
+        return this.happiness;
+    }
+
+    /**
+     * Cambia la felicidad (se limita a 0-8). Al bajar a {@code singThreshold} o menos empieza a querer
+     * cantar, y deja de querer solo al volver al máximo.
+     */
+    public void setHappiness(int happiness) {
+        this.happiness = Math.clamp(happiness, 0, MAX_HAPPINESS);
+        if (this.happiness <= Config.HAPPINESS_SING_THRESHOLD.get()) {
+            this.wantsToSing = true;
+        } else if (this.happiness >= MAX_HAPPINESS) {
+            this.wantsToSing = false;
+        }
+    }
+
+    /** Suma (o resta, si es negativo) felicidad: lo usarán el canto y la danza del totopo mic. */
+    public void addHappiness(int amount) {
+        this.setHappiness(this.happiness + amount);
+    }
+
+    /** Quiere cantar para recuperar la felicidad (desde {@code singThreshold} hasta volver a 8). */
+    public boolean wantsToSing() {
+        return this.wantsToSing;
+    }
+
+    /**
+     * Cuánto aguanta caminando según su felicidad: interpola entre {@code sadWalkMultiplier} (felicidad 0)
+     * y {@code happyWalkMultiplier} (felicidad 8).
+     */
+    public float getWalkEnduranceMultiplier() {
+        double sad = Config.HAPPINESS_SAD_WALK_MULTIPLIER.get();
+        double happy = Config.HAPPINESS_HAPPY_WALK_MULTIPLIER.get();
+        return (float) (sad + (happy - sad) * this.happiness / MAX_HAPPINESS);
     }
 
     /**
@@ -546,6 +635,9 @@ public class Totopo extends TamableAnimal {
         tag.putFloat("Fatigue", this.fatigue);
         tag.putBoolean("Tired", this.tired);
         tag.putBoolean("Following", this.isFollowing());
+        tag.putInt("Happiness", this.happiness);
+        tag.putDouble("HappinessExhaustion", this.happinessExhaustion);
+        tag.putBoolean("WantsToSing", this.wantsToSing);
     }
 
     @Override
@@ -554,6 +646,12 @@ public class Totopo extends TamableAnimal {
         this.fatigue = tag.getFloat("Fatigue");
         this.tired = tag.getBoolean("Tired");
         this.setFollowing(tag.getBoolean("Following"));
+        // Los totopos guardados antes de existir la felicidad empiezan felices.
+        if (tag.contains("Happiness")) {
+            this.happiness = Math.clamp(tag.getInt("Happiness"), 0, MAX_HAPPINESS);
+            this.happinessExhaustion = tag.getDouble("HappinessExhaustion");
+            this.wantsToSing = tag.getBoolean("WantsToSing");
+        }
     }
 
     /** Mientras está cansado ocupa el control de movimiento para que ningún otro objetivo lo mueva. */

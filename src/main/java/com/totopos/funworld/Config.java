@@ -38,7 +38,8 @@ public class Config {
     }
 
     public static final ModConfigSpec.IntValue FATIGUE_MAX = BUILDER
-            .comment("Ticks de caminar (20 ticks = 1 segundo) hasta que el totopo se cansa.")
+            .comment("Ticks de caminar (20 ticks = 1 segundo) hasta que el totopo se cansa.",
+                    "Se multiplica según su felicidad (sección happiness).")
             .defineInRange("maxFatigue", 300, 20, 72000);
 
     public static final ModConfigSpec.DoubleValue FATIGUE_REST_RECOVERY = BUILDER
@@ -49,6 +50,39 @@ public class Config {
             .comment("Fatiga que recupera por tick cuando está quieto sin estar cansado.",
                     "Es más lenta que caminar para que, paseando, acabe cansándose.")
             .defineInRange("idleRecoveryPerTick", 0.25, 0.0, 1000.0);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("Felicidad interna del totopo (0-8, el jugador no la ve). Solo baja en los domesticados (los salvajes",
+                "viven felices para siempre), poco a poco como el hambre",
+                "del jugador: más rápido cuanto más se mueve. Feliz aguanta más caminando; triste, menos.",
+                "Con la felicidad baja quiere cantar (en el totopo mic) hasta tenerla al máximo.").push("happiness");
+    }
+
+    public static final ModConfigSpec.IntValue HAPPINESS_TICKS_PER_POINT_IDLE = BUILDER
+            .comment("Ticks quieto (o descansando) para perder un punto de felicidad (12000 = 10 minutos).")
+            .defineInRange("ticksPerPointIdle", 12000, 20, 10_000_000);
+
+    public static final ModConfigSpec.IntValue HAPPINESS_TICKS_PER_POINT_WALKING = BUILDER
+            .comment("Ticks caminando para perder un punto de felicidad (4800 = 4 minutos).")
+            .defineInRange("ticksPerPointWalking", 4800, 20, 10_000_000);
+
+    public static final ModConfigSpec.IntValue HAPPINESS_TICKS_PER_POINT_FLYING = BUILDER
+            .comment("Ticks volando con el jetpack para perder un punto de felicidad (7200 = 6 minutos).")
+            .defineInRange("ticksPerPointFlying", 7200, 20, 10_000_000);
+
+    public static final ModConfigSpec.IntValue HAPPINESS_SING_THRESHOLD = BUILDER
+            .comment("Con esta felicidad o menos, el totopo quiere cantar (y sigue queriendo hasta llegar a 8).")
+            .defineInRange("singThreshold", 2, 0, 7);
+
+    public static final ModConfigSpec.DoubleValue HAPPINESS_SAD_WALK_MULTIPLIER = BUILDER
+            .comment("Multiplicador de maxFatigue con felicidad 0 (aguanta menos caminando).")
+            .defineInRange("sadWalkMultiplier", 0.6, 0.05, 10.0);
+
+    public static final ModConfigSpec.DoubleValue HAPPINESS_HAPPY_WALK_MULTIPLIER = BUILDER
+            .comment("Multiplicador de maxFatigue con felicidad 8 (aguanta más caminando).",
+                    "Entre medias se interpola: con felicidad 4 y los valores por defecto, x1.05.")
+            .defineInRange("happyWalkMultiplier", 1.5, 0.05, 10.0);
 
     static {
         BUILDER.pop();

@@ -118,7 +118,7 @@ public class TotopoGameTests {
     @GameTest(template = "platform")
     public static void tiredTotopoOnlyMovesAfterFullRecovery(GameTestHelper helper) {
         Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
-        int max = Config.FATIGUE_MAX.get();
+        int max = totopo.getMaxFatigue();
         for (int i = 0; i < max - 1; i++) {
             totopo.tickFatigue(true);
         }
@@ -139,7 +139,7 @@ public class TotopoGameTests {
     @GameTest(template = "platform")
     public static void tiredTotopoStaysStill(GameTestHelper helper) {
         Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), new BlockPos(1, 1, 1));
-        for (int i = 0; i < Config.FATIGUE_MAX.get(); i++) {
+        for (int i = 0; i < totopo.getMaxFatigue(); i++) {
             totopo.tickFatigue(true);
         }
         Vec3 start = totopo.position();
@@ -175,12 +175,110 @@ public class TotopoGameTests {
     @GameTest(template = "platform")
     public static void fatigueIsSaved(GameTestHelper helper) {
         Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
-        for (int i = 0; i < Config.FATIGUE_MAX.get(); i++) {
+        for (int i = 0; i < totopo.getMaxFatigue(); i++) {
             totopo.tickFatigue(true);
         }
         Totopo copy = ModEntities.TOTOPO.get().create(helper.getLevel());
         copy.load(totopo.saveWithoutId(new CompoundTag()));
         helper.assertTrue(copy.isTired() && copy.getFatigue() == totopo.getFatigue(), "La fatiga debería guardarse en NBT");
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- felicidad
+
+    @GameTest(template = "platform")
+    public static void newTotopoIsFullyHappy(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        helper.assertTrue(totopo.getHappiness() == Totopo.MAX_HAPPINESS, "Un totopo nuevo debería tener la felicidad al máximo");
+        helper.assertTrue(!totopo.wantsToSing(), "Feliz no debería querer cantar");
+        helper.succeed();
+    }
+
+    /** Pierde un punto justo al acumular los ticks configurados, y caminando antes que quieto. */
+    @GameTest(template = "platform")
+    public static void happinessDecaysFasterWhenWalking(GameTestHelper helper) {
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        Totopo walker = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        walker.tameBy(owner);
+        int walkTicks = Config.HAPPINESS_TICKS_PER_POINT_WALKING.get();
+        for (int i = 0; i < walkTicks - 1; i++) {
+            walker.tickHappiness(Totopo.Activity.WALKING);
+        }
+        helper.assertTrue(walker.getHappiness() == 8, "No debería perder el punto antes de tiempo");
+        walker.tickHappiness(Totopo.Activity.WALKING);
+        helper.assertTrue(walker.getHappiness() == 7, "Debería perder un punto tras " + walkTicks + " ticks caminando (felicidad=" + walker.getHappiness() + ")");
+
+        Totopo idle = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        idle.tameBy(owner);
+        for (int i = 0; i < walkTicks; i++) {
+            idle.tickHappiness(Totopo.Activity.IDLE);
+        }
+        helper.assertTrue(idle.getHappiness() == 8, "Quieto la felicidad baja más despacio que caminando");
+        helper.succeed();
+    }
+
+    /** Los salvajes viven felices para siempre: no pierden felicidad y, si la tenían baja, vuelven a 8. */
+    @GameTest(template = "platform")
+    public static void wildTotopoStaysHappyForever(GameTestHelper helper) {
+        Totopo wild = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        for (int i = 0; i < Config.HAPPINESS_TICKS_PER_POINT_WALKING.get() * 3; i++) {
+            wild.tickHappiness(Totopo.Activity.WALKING);
+        }
+        helper.assertTrue(wild.getHappiness() == Totopo.MAX_HAPPINESS, "Un totopo salvaje no debería perder felicidad");
+        wild.setHappiness(1);
+        wild.tickHappiness(Totopo.Activity.IDLE);
+        helper.assertTrue(wild.getHappiness() == Totopo.MAX_HAPPINESS && !wild.wantsToSing(),
+                "Un totopo salvaje vuelve a estar feliz y no quiere cantar");
+        helper.succeed();
+    }
+
+    /** Quiere cantar al bajar a 2 y no deja de querer hasta volver a 8. */
+    @GameTest(template = "platform")
+    public static void lowHappinessMakesTotopoWantToSingUntilFull(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        int threshold = Config.HAPPINESS_SING_THRESHOLD.get();
+        totopo.setHappiness(threshold + 1);
+        helper.assertTrue(!totopo.wantsToSing(), "Por encima del umbral todavía no quiere cantar");
+        totopo.addHappiness(-1);
+        helper.assertTrue(totopo.wantsToSing(), "Con felicidad " + threshold + " debería querer cantar");
+        totopo.setHappiness(Totopo.MAX_HAPPINESS - 1);
+        helper.assertTrue(totopo.wantsToSing(), "Sigue queriendo cantar hasta tener la felicidad al máximo");
+        totopo.addHappiness(5);
+        helper.assertTrue(totopo.getHappiness() == Totopo.MAX_HAPPINESS, "La felicidad no pasa de 8");
+        helper.assertTrue(!totopo.wantsToSing(), "Con la felicidad al máximo deja de querer cantar");
+        totopo.setHappiness(-3);
+        helper.assertTrue(totopo.getHappiness() == 0, "La felicidad no baja de 0");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void happyTotopoWalksLongerBeforeTiring(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        int happyMax = totopo.getMaxFatigue();
+        totopo.setHappiness(1);
+        int sadMax = totopo.getMaxFatigue();
+        helper.assertTrue(happyMax > sadMax, "Feliz debería aguantar más caminando (feliz=" + happyMax + ", triste=" + sadMax + ")");
+        for (int i = 0; i < sadMax; i++) {
+            totopo.tickFatigue(true);
+        }
+        helper.assertTrue(totopo.isTired(), "Triste debería cansarse a los " + sadMax + " ticks");
+        helper.succeed();
+    }
+
+    @GameTest(template = "platform")
+    public static void happinessIsSaved(GameTestHelper helper) {
+        Totopo totopo = helper.spawn(ModEntities.TOTOPO.get(), SPOT);
+        totopo.setHappiness(2);
+        totopo.addHappiness(3);
+        Totopo copy = ModEntities.TOTOPO.get().create(helper.getLevel());
+        copy.load(totopo.saveWithoutId(new CompoundTag()));
+        helper.assertTrue(copy.getHappiness() == 5 && copy.wantsToSing(), "La felicidad y las ganas de cantar deberían guardarse en NBT");
+
+        CompoundTag old = totopo.saveWithoutId(new CompoundTag());
+        old.remove("Happiness");
+        Totopo legacy = ModEntities.TOTOPO.get().create(helper.getLevel());
+        legacy.load(old);
+        helper.assertTrue(legacy.getHappiness() == Totopo.MAX_HAPPINESS, "Un totopo guardado sin felicidad empieza feliz");
         helper.succeed();
     }
 
