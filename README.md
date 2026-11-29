@@ -151,6 +151,18 @@ Marca cada hito con `[x]` cuando esté conseguido.
 - [ ] **Hito 9 — El mundo astral**
   - [ ] Nueva **dimensión**: el mundo de los totopos, donde viven felices en el plano astral.
   - [ ] Se llega a ella por un **portal**.
+- [ ] **Hito 10 — Totopos de los aldeanos**
+  - [ ] Los **aldeanos** también pueden **domesticar totopos**: toman diamantes y se los dan a un totopo salvaje.
+  - [ ] Los aldeanos tienen cierta **probabilidad de aparecer ya con un totopo domesticado**.
+  - [ ] Por eso en las **aldeas** se pueden encontrar totopos ya domesticados por aldeanos.
+- [ ] **Hito 11 — Bayas totopiales**
+  - [ ] Las **bayas totopiales** sustituyen al diamante para domesticar totopos (también para los aldeanos del Hito 10).
+  - [ ] Las bayas salen de **arbustos totopiales**.
+  - [ ] Los arbustos totopiales crecen de forma natural en ciertos biomas (por decidir).
+- [ ] **Hito 12 — La frase del tesoro**
+  - [ ] De vez en cuando, con cierta probabilidad, el totopo dice una frase: *"Arefy, tienes que saber que el tesoro está en…"*.
+  - [ ] Justo después de decirla, **despega con el jetpack**.
+  - [ ] Pendiente: **grabar el audio** de la frase.
 
 ### Más adelante
 
@@ -160,9 +172,12 @@ Marca cada hito con `[x]` cuando esté conseguido.
 - [x] Spawn natural de totopos salvajes
 - [x] Domesticación con diamante; modos seguir y autónomo (Hito 6)
 - [x] Montar y controlar el vuelo
-- [ ] Placaje astral (Hito 7)
+- [x] Placaje astral (Hito 7)
 - [ ] Sanación astral (Hito 8)
 - [ ] Mundo astral con portal (Hito 9)
+- [ ] Totopos de los aldeanos (Hito 10)
+- [ ] Bayas y arbustos totopiales (Hito 11)
+- [ ] La frase del tesoro (Hito 12)
 - [ ] Energía astral (efectos y partículas)
 
 ---
